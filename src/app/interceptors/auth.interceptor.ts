@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(private authService: AuthService, private router: Router) { }
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     const token = this.authService.getToken();
@@ -38,7 +38,7 @@ export class AuthInterceptor implements HttpInterceptor {
               const parsed = JSON.parse(error.error);
               errorMsg = parsed.message || parsed.error || error.error;
             } catch {
-              errorMsg = error.error; 
+              errorMsg = error.error;
             }
           } else if (error.error.message) {
             errorMsg = error.error.message;
@@ -46,8 +46,8 @@ export class AuthInterceptor implements HttpInterceptor {
         }
 
 
-        if (error.status === 401 || error.status === 403) {
-          this.showErrorToast('Your session has expired or you do not have permission.');
+        if (error.status === 401 && !request.url.includes('/auth/login')) {
+          this.showErrorToast('Your session has expired. Please sign in again.');
           this.authService.logout();
         } else {
           this.showErrorToast(errorMsg);
@@ -60,9 +60,9 @@ export class AuthInterceptor implements HttpInterceptor {
 
   private showErrorToast(message: string): void {
     const toast = document.createElement('div');
-    
+
     toast.className = 'fixed top-6 right-6 bg-red-600 text-white px-5 py-4 rounded-xl shadow-2xl z-[9999] transform transition-all duration-500 ease-in-out translate-x-full flex items-center gap-4 border border-red-400';
-    
+
     toast.innerHTML = `
       <div class="bg-white/20 p-2 rounded-full flex-shrink-0">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

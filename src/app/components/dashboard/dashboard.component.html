@@ -1,45 +1,506 @@
-<div class="space-y-6">
+<div class="max-w-7xl mx-auto space-y-6">
 
-  <!-- Stat cards -->
-  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-   
-  </section>
-
-  <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-    <!-- Recent leave requests -->
-    <section class="rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <h2 class="text-base font-semibold text-slate-900">Recent Leave Requests</h2>
-        <a routerLink="/leave" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">View all</a>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-left text-sm">
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th class="px-5 py-3 font-medium">Employee</th>
-              <th class="px-5 py-3 font-medium">Type</th>
-              <th class="px-5 py-3 font-medium">From</th>
-              <th class="px-5 py-3 font-medium">To</th>
-              <th class="px-5 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-           
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Quick actions -->
-    <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div class="border-b border-slate-200 px-5 py-4">
-        <h2 class="text-base font-semibold text-slate-900">Quick Actions</h2>
-      </div>
-      <div class="space-y-2 p-3">
-        
-      </div>
-    </section>
+  <!-- Loading & Error -->
+  <div *ngIf="isLoading" class="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500 shadow-sm">
+    Loading dashboard summary...
   </div>
+
+  <div *ngIf="errorMessage" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-sm">
+    <span>{{ errorMessage }}</span>
+    <button (click)="loadDashboard()" class="px-3 py-1 bg-rose-600 text-white rounded-lg text-xs font-semibold">Retry</button>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- A. OWNER DASHBOARD VIEW                                            -->
+  <!-- ================================================================== -->
+  <div *ngIf="!isLoading && authService.isOwner() && ownerData" class="space-y-6">
+
+    <!-- Welcome Banner -->
+    <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-800 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs uppercase tracking-widest font-bold bg-white/15 px-3 py-1 rounded-full">Mega Supply (PVT) LTD</span>
+        <h2 class="text-2xl font-bold mt-2">Owner Operations Overview</h2>
+        <p class="text-indigo-100 text-sm mt-0.5">{{ today | date:'EEEE, d MMMM y' }} &bull; Real-time staff, attendance, leave &amp; payroll status</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a routerLink="/attendance" class="px-4 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-semibold transition">Daily Sheet</a>
+        <a routerLink="/salary" class="px-4 py-2 bg-white text-indigo-700 hover:bg-indigo-50 rounded-lg text-sm font-bold shadow-sm transition">Run Payroll</a>
+      </div>
+    </div>
+
+    <!-- Top 4 KPI Stat Cards -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- 1. Active Staff -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Employees</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-blue-700">{{ ownerData.totalUsers }} total</span>
+        </div>
+        <p class="text-3xl font-black text-slate-800 mt-2">{{ ownerData.activeEmployees }}</p>
+        <p class="text-xs mt-1" [ngClass]="ownerData.unconfiguredSalaryCount > 0 ? 'text-amber-600 font-semibold' : 'text-emerald-600'">
+          {{ ownerData.unconfiguredSalaryCount > 0 ? (ownerData.unconfiguredSalaryCount + ' missing salary setup') : 'All salary structures ready' }}
+        </p>
+      </div>
+
+      <!-- 2. Today's Attendance -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Present Today</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700">
+            {{ getPercent(ownerPresentTotal, ownerData.activeEmployees) }}%
+          </span>
+        </div>
+        <p class="text-3xl font-black text-emerald-700 mt-2">
+          {{ ownerPresentTotal }} <span class="text-sm font-normal text-slate-400">/ {{ ownerData.activeEmployees }}</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Late: {{ ownerData.lateToday }} &bull; On Leave: {{ ownerData.onLeaveToday }} &bull; Unmarked: {{ ownerData.absentOrNotMarkedToday }}
+        </p>
+      </div>
+
+      <!-- 3. Pending Approvals -->
+      <div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Pending Approvals</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800">Action Needed</span>
+        </div>
+        <p class="text-3xl font-black text-amber-700 mt-2">
+          {{ ownerData.pendingLeaveCount + ownerData.pendingAdvanceCount }}
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          {{ ownerData.pendingLeaveCount }} Leaves &bull; {{ ownerData.pendingAdvanceCount }} Advances (LKR {{ ownerData.pendingAdvanceAmount | number:'1.0-0' }})
+        </p>
+      </div>
+
+      <!-- 4. Current Month Net Payroll -->
+      <div class="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{ ownerData.currentMonthName }} Payroll</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700">
+            {{ ownerData.payrollRecordsCount }} slips
+          </span>
+        </div>
+        <p class="text-2xl font-black text-slate-800 mt-2">
+          LKR {{ ownerData.totalNetPayroll | number:'1.2-2' }}
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Draft: {{ ownerData.draftPayrollCount }} &bull; Confirmed: {{ ownerData.confirmedPayrollCount }} &bull; Paid: {{ ownerData.paidPayrollCount }}
+        </p>
+      </div>
+    </section>
+
+    <!-- Today's Attendance Visual Breakdown Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 class="text-sm font-bold text-slate-800">Today's Workforce Attendance Breakdown</h3>
+        <div class="flex flex-wrap gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> On Time ({{ ownerData.onTimeToday }})</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Late ({{ ownerData.lateToday }})</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Half Day ({{ ownerData.halfDayToday }})</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> On Leave ({{ ownerData.onLeaveToday }})</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Absent / Unmarked ({{ ownerData.absentOrNotMarkedToday }})</span>
+        </div>
+      </div>
+
+      <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+        <div class="bg-emerald-500 h-full transition-all" [style.width.%]="getPercent(ownerData.onTimeToday, ownerData.activeEmployees)"></div>
+        <div class="bg-amber-400 h-full transition-all" [style.width.%]="getPercent(ownerData.lateToday, ownerData.activeEmployees)"></div>
+        <div class="bg-purple-500 h-full transition-all" [style.width.%]="getPercent(ownerData.halfDayToday, ownerData.activeEmployees)"></div>
+        <div class="bg-blue-500 h-full transition-all" [style.width.%]="getPercent(ownerData.onLeaveToday, ownerData.activeEmployees)"></div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Content Grid -->
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+      <!-- LEFT COLUMN (2/3): Recent Leave Requests + Recent Advances -->
+      <div class="space-y-6 xl:col-span-2">
+
+        <!-- Recent Leave Requests -->
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">Recent Leave Requests</h3>
+            <a routerLink="/leave" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">View all &rarr;</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Employee</th>
+                  <th class="px-5 py-3 font-semibold">Type</th>
+                  <th class="px-5 py-3 font-semibold">Dates</th>
+                  <th class="px-5 py-3 font-semibold">Days</th>
+                  <th class="px-5 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr *ngFor="let lr of ownerData.recentLeaveRequests" class="hover:bg-slate-50">
+                  <td class="px-5 py-3 font-semibold text-slate-800">{{ lr.fullName }}</td>
+                  <td class="px-5 py-3 text-xs font-semibold text-indigo-700">{{ formatLeaveType(lr.leaveType) }}</td>
+                  <td class="px-5 py-3 font-mono text-xs text-slate-600">
+                    {{ lr.startDate }}<span *ngIf="lr.startDate !== lr.endDate"> &rarr; {{ lr.endDate }}</span>
+                  </td>
+                  <td class="px-5 py-3 font-bold text-slate-700">{{ lr.totalDays }}</td>
+                  <td class="px-5 py-3">
+                    <span [ngClass]="{
+                      'bg-amber-50 text-amber-700 border-amber-200': lr.status === 'PENDING',
+                      'bg-emerald-50 text-emerald-700 border-emerald-200': lr.status === 'APPROVED',
+                      'bg-rose-50 text-rose-700 border-rose-200': lr.status === 'REJECTED'
+                    }" class="px-2.5 py-0.5 text-xs font-semibold rounded-full border">{{ lr.status }}</span>
+                  </td>
+                </tr>
+                <tr *ngIf="ownerData.recentLeaveRequests.length === 0">
+                  <td colspan="5" class="px-5 py-8 text-center text-slate-400 text-sm">No leave requests yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Recent Salary Advances -->
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">Recent Salary Advances</h3>
+            <a routerLink="/salary" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Manage advances &rarr;</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Employee</th>
+                  <th class="px-5 py-3 font-semibold">Amount</th>
+                  <th class="px-5 py-3 font-semibold">Deduction</th>
+                  <th class="px-5 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr *ngFor="let adv of ownerData.recentSalaryAdvances" class="hover:bg-slate-50">
+                  <td class="px-5 py-3 font-semibold text-slate-800">{{ adv.fullName }}</td>
+                  <td class="px-5 py-3 font-bold text-slate-800">LKR {{ adv.amount | number:'1.2-2' }}</td>
+                  <td class="px-5 py-3 text-xs font-semibold text-blue-700">{{ adv.deductionYear }}-{{ adv.deductionMonth | number:'2.0-0' }}</td>
+                  <td class="px-5 py-3">
+                    <span [ngClass]="{
+                      'bg-amber-50 text-amber-700 border-amber-200': adv.status === 'PENDING',
+                      'bg-emerald-50 text-emerald-700 border-emerald-200': adv.status === 'APPROVED',
+                      'bg-rose-50 text-rose-700 border-rose-200': adv.status === 'REJECTED'
+                    }" class="px-2.5 py-0.5 text-xs font-semibold rounded-full border">{{ adv.status }}</span>
+                  </td>
+                </tr>
+                <tr *ngIf="ownerData.recentSalaryAdvances.length === 0">
+                  <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">No salary advance records yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN (1/3): Quick Actions + Current Month Payroll Summary -->
+      <div class="space-y-6">
+
+        <!-- Quick Actions -->
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">Quick Actions</h3>
+          </div>
+          <div class="p-3 space-y-2">
+            <a routerLink="/users" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-indigo-50 hover:border-indigo-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Manage Staff &amp; Users</p>
+                <p class="text-xs text-slate-500">Add new staff, edit roles &amp; reset passwords</p>
+              </div>
+              <span class="text-indigo-600 font-bold">&rarr;</span>
+            </a>
+
+            <a routerLink="/attendance" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-emerald-50 hover:border-emerald-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Daily Attendance Sheet</p>
+                <p class="text-xs text-slate-500">Review punches or mark manual attendance</p>
+              </div>
+              <span class="text-emerald-600 font-bold">&rarr;</span>
+            </a>
+
+            <a routerLink="/leave" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-amber-50 hover:border-amber-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Review Leave Requests</p>
+                <p class="text-xs text-slate-500">{{ ownerData.pendingLeaveCount }} request(s) awaiting review</p>
+              </div>
+              <span class="text-amber-600 font-bold">&rarr;</span>
+            </a>
+
+            <a routerLink="/salary" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-blue-50 hover:border-blue-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Salary, Advances &amp; Payroll</p>
+                <p class="text-xs text-slate-500">Generate payroll &amp; print A4 payslips</p>
+              </div>
+              <span class="text-blue-600 font-bold">&rarr;</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Current Month Financial Breakdown Card -->
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm p-5 space-y-3">
+          <h3 class="text-base font-bold text-slate-800">{{ ownerData.currentMonthName }} {{ ownerData.currentYear }} Financial Summary</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between py-1.5 border-b border-slate-100">
+              <span class="text-slate-500">Total Gross Payroll</span>
+              <span class="font-bold text-slate-800">LKR {{ ownerData.totalGrossPayroll | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-100">
+              <span class="text-slate-500">Approved Advances</span>
+              <span class="font-semibold text-rose-600">LKR {{ ownerData.totalApprovedAdvancesMonth | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-100">
+              <span class="text-slate-500">Company EPF 12% + ETF 3%</span>
+              <span class="font-semibold text-purple-700">LKR {{ ownerData.totalCompanyStatutory | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between pt-2">
+              <span class="font-bold text-slate-800">Total Net Payable</span>
+              <span class="font-black text-emerald-700 text-base">LKR {{ ownerData.totalNetPayroll | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- B. EMPLOYEE DASHBOARD VIEW                                         -->
+  <!-- ================================================================== -->
+  <div *ngIf="!isLoading && authService.isEmployee() && employeeData" class="space-y-6">
+
+    <!-- Personalized Welcome & Today's Punch Status Banner -->
+    <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-blue-700 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs uppercase tracking-widest font-bold bg-white/15 px-3 py-1 rounded-full">
+          {{ formatDesignation(employeeData.designation) }}
+        </span>
+        <h2 class="text-2xl font-bold mt-2">Welcome back, {{ employeeData.fullName }}!</h2>
+        <p class="text-blue-100 text-sm mt-0.5">{{ today | date:'EEEE, d MMMM y' }}</p>
+      </div>
+
+      <!-- Today's Status Pill + Action -->
+      <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4 flex flex-wrap items-center gap-4">
+        <div>
+          <span class="text-xs text-blue-200 uppercase font-bold block">Today's Attendance</span>
+          <span class="text-lg font-bold">{{ employeeData.todayStatus.replace('_', ' ') }}</span>
+          <p *ngIf="employeeData.todayCheckIn" class="text-xs text-blue-100 font-mono">
+            In: {{ employeeData.todayCheckIn }} <span *ngIf="employeeData.todayCheckOut">| Out: {{ employeeData.todayCheckOut }}</span>
+          </p>
+        </div>
+        <a routerLink="/attendance"
+           class="px-4 py-2 bg-white text-indigo-700 hover:bg-indigo-50 rounded-lg text-sm font-bold shadow-sm transition">
+          {{ employeeData.todayStatus === 'NOT_MARKED' ? 'Punch Check-In' : 'View Attendance' }}
+        </a>
+      </div>
+    </div>
+
+    <!-- Top 4 Employee KPI Cards -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- 1. Monthly Attendance -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ employeeData.currentMonthName }} Attendance</span>
+        <p class="text-3xl font-black text-slate-800 mt-2">
+          {{ employeeData.presentDaysThisMonth }} <span class="text-sm font-normal text-slate-400">/ {{ employeeData.targetWorkingDays }} d</span>
+        </p>
+        <p class="text-xs text-amber-600 font-semibold mt-1">Overtime: {{ employeeData.overtimeHoursThisMonth }} hrs</p>
+      </div>
+
+      <!-- 2. Monthly Off-Days Left -->
+      <div class="bg-white rounded-xl border border-emerald-200 p-5 shadow-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Monthly Off-Days Left</span>
+        <p class="text-3xl font-black text-emerald-700 mt-2">
+          {{ employeeData.remainingMonthlyOffDays }} <span class="text-sm font-normal text-slate-400">/ {{ employeeData.monthlyFreeOffDays }}</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">For {{ employeeData.currentMonthName }} {{ employeeData.currentYear }}</p>
+      </div>
+
+      <!-- 3. Annual Leave Balance -->
+      <div class="bg-white rounded-xl border border-blue-200 p-5 shadow-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Annual Leaves ({{ employeeData.currentYear }})</span>
+        <div class="mt-2 space-y-1 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Casual Left:</span>
+            <strong class="text-slate-800">{{ employeeData.remainingCasualDays }} / {{ employeeData.annualCasualQuota }}</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Medical Left:</span>
+            <strong class="text-slate-800">{{ employeeData.remainingMedicalDays }} / {{ employeeData.annualMedicalQuota }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Latest Released Payslip -->
+      <div class="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Latest Payslip</span>
+        <ng-container *ngIf="employeeData.latestPayslipId; else noSlipYet">
+          <p class="text-2xl font-black text-emerald-700 mt-1">LKR {{ employeeData.latestNetSalary | number:'1.2-2' }}</p>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-xs text-slate-500">{{ employeeData.latestPayslipPeriod }} ({{ employeeData.latestPayslipStatus }})</span>
+            <button (click)="openLatestPayslip()" [disabled]="isDownloadingSlip"
+                    class="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+              {{ isDownloadingSlip ? 'Opening...' : 'View PDF →' }}
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #noSlipYet>
+          <p class="text-sm text-slate-400 mt-3">No released payslips yet.</p>
+        </ng-template>
+      </div>
+    </section>
+
+    <!-- Employee Monthly Attendance Progress Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2">
+      <div class="flex items-center justify-between text-sm">
+        <span class="font-bold text-slate-800">{{ employeeData.currentMonthName }} Attendance Progress</span>
+        <span class="font-bold text-indigo-600">{{ employeeAttendancePercent }}% ({{ employeeData.presentDaysThisMonth }} of {{ employeeData.targetWorkingDays }} days)</span>
+      </div>
+      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full bg-indigo-600 rounded-full transition-all" [style.width.%]="employeeAttendancePercent"></div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Grid -->
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+      <!-- Left (2/3): My Recent Leaves & My Recent Advances -->
+      <div class="space-y-6 xl:col-span-2">
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">My Recent Leave Requests</h3>
+            <a routerLink="/leave" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">View all &rarr;</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Type</th>
+                  <th class="px-5 py-3 font-semibold">Dates</th>
+                  <th class="px-5 py-3 font-semibold">Days</th>
+                  <th class="px-5 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr *ngFor="let lr of employeeData.myRecentLeaves" class="hover:bg-slate-50">
+                  <td class="px-5 py-3 font-semibold text-indigo-700 text-xs">{{ formatLeaveType(lr.leaveType) }}</td>
+                  <td class="px-5 py-3 font-mono text-xs text-slate-600">
+                    {{ lr.startDate }}<span *ngIf="lr.startDate !== lr.endDate"> &rarr; {{ lr.endDate }}</span>
+                  </td>
+                  <td class="px-5 py-3 font-bold text-slate-800">{{ lr.totalDays }}</td>
+                  <td class="px-5 py-3">
+                    <span [ngClass]="{
+                      'bg-amber-50 text-amber-700 border-amber-200': lr.status === 'PENDING',
+                      'bg-emerald-50 text-emerald-700 border-emerald-200': lr.status === 'APPROVED',
+                      'bg-rose-50 text-rose-700 border-rose-200': lr.status === 'REJECTED'
+                    }" class="px-2.5 py-0.5 text-xs font-semibold rounded-full border">{{ lr.status }}</span>
+                  </td>
+                </tr>
+                <tr *ngIf="employeeData.myRecentLeaves.length === 0">
+                  <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">No leave requests submitted yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">My Recent Salary Advances</h3>
+            <a routerLink="/salary" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">View all &rarr;</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Date</th>
+                  <th class="px-5 py-3 font-semibold">Amount</th>
+                  <th class="px-5 py-3 font-semibold">Deduction</th>
+                  <th class="px-5 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr *ngFor="let adv of employeeData.myRecentAdvances" class="hover:bg-slate-50">
+                  <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ adv.advanceDate }}</td>
+                  <td class="px-5 py-3 font-bold text-slate-800">LKR {{ adv.amount | number:'1.2-2' }}</td>
+                  <td class="px-5 py-3 text-xs font-semibold text-blue-700">{{ adv.deductionYear }}-{{ adv.deductionMonth | number:'2.0-0' }}</td>
+                  <td class="px-5 py-3">
+                    <span [ngClass]="{
+                      'bg-amber-50 text-amber-700 border-amber-200': adv.status === 'PENDING',
+                      'bg-emerald-50 text-emerald-700 border-emerald-200': adv.status === 'APPROVED',
+                      'bg-rose-50 text-rose-700 border-rose-200': adv.status === 'REJECTED'
+                    }" class="px-2.5 py-0.5 text-xs font-semibold rounded-full border">{{ adv.status }}</span>
+                  </td>
+                </tr>
+                <tr *ngIf="employeeData.myRecentAdvances.length === 0">
+                  <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">No salary advance requests yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right (1/3): Quick Actions + Current Month Advance Status -->
+      <div class="space-y-6">
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-5 py-4">
+            <h3 class="text-base font-bold text-slate-800">Quick Actions</h3>
+          </div>
+          <div class="p-3 space-y-2">
+            <a routerLink="/attendance" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-emerald-50 hover:border-emerald-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Mark Attendance</p>
+                <p class="text-xs text-slate-500">Check-In / Check-Out &amp; monthly history</p>
+              </div>
+              <span class="text-emerald-600 font-bold">&rarr;</span>
+            </a>
+
+            <a routerLink="/leave" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-blue-50 hover:border-blue-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Apply for Leave</p>
+                <p class="text-xs text-slate-500">Monthly Off-Days, Casual, Medical or No-Pay</p>
+              </div>
+              <span class="text-blue-600 font-bold">&rarr;</span>
+            </a>
+
+            <a routerLink="/salary" class="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-indigo-50 hover:border-indigo-200 transition">
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Salary, Advances &amp; Payslips</p>
+                <p class="text-xs text-slate-500">Request advance or download A4 PDF payslip</p>
+              </div>
+              <span class="text-indigo-600 font-bold">&rarr;</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Current Month Advance Limit Card -->
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm p-5 space-y-2.5">
+          <h3 class="text-base font-bold text-slate-800">{{ employeeData.currentMonthName }} Advance Status</h3>
+          <div class="text-sm space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Approved This Month:</span>
+              <span class="font-bold text-slate-800">LKR {{ employeeData.approvedAdvancesThisMonth | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Available Limit:</span>
+              <span class="font-bold text-indigo-700">LKR {{ employeeData.remainingAdvanceLimit | number:'1.2-2' }}</span>
+            </div>
+          </div>
+          <p *ngIf="employeeData.currentMonthPayrollLocked" class="text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-lg p-2.5 mt-2">
+            Payroll for {{ employeeData.currentMonthName }} is already processed. New advances will apply to next month.
+          </p>
+        </section>
+
+      </div>
+
+    </div>
+
+  </div>
+
 </div>

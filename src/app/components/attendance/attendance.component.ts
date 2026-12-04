@@ -32,7 +32,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   selectedMonth: number = new Date().getMonth() + 1;
 
   // Owner: Daily sheet
-  selectedDailyDate: string = new Date().toISOString().substring(0, 10);
+  selectedDailyDate: string = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().substring(0, 10);
   dailyAttendances: AttendanceDto[] = [];
   users: UserDto[] = [];
 
@@ -127,7 +127,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
       error: (err: any) => {
-        this.errorMessage = err.error?.message || 'Failed to load attendance history.';
+        this.errorMessage = err?.message || 'Failed to load attendance history.';
         this.isLoading = false;
       }
     });
@@ -147,7 +147,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         }
       },
       error: (err: any) => {
-        this.errorMessage = err.error?.message || 'Check-in failed.';
+        this.errorMessage = err?.message || 'Check-in failed.';
         this.isActionLoading = false;
       }
     });
@@ -167,7 +167,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         }
       },
       error: (err: any) => {
-        this.errorMessage = err.error?.message || 'Check-out failed.';
+        this.errorMessage = err?.message || 'Check-out failed.';
         this.isActionLoading = false;
       }
     });
@@ -183,7 +183,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
       error: (err: any) => {
-        this.errorMessage = err.error?.message || 'Failed to load daily sheet.';
+        this.errorMessage = err?.message || 'Failed to load daily sheet.';
         this.isLoading = false;
       }
     });
@@ -255,7 +255,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         this.loadMyHistory();
       },
       error: (err: any) => {
-        this.errorMessage = err.error?.message || 'Failed to save attendance.';
+        this.errorMessage = err?.message || 'Failed to save attendance.';
         this.isSavingManual = false;
       }
     });
