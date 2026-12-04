@@ -24,6 +24,7 @@ const routes: Routes = [
       { 
         path: 'users', 
         component: UsersComponent, 
+        canActivate: [AuthGuard],
         data: { title: 'User Management', roles: ['OWNER'] } 
       },
 

@@ -1,1 +1,450 @@
-<p>leave works!</p>
+<div class="max-w-7xl mx-auto space-y-6">
+
+  <!-- Page Header -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-800">Leave Management</h2>
+      <p class="text-sm text-slate-500 mt-1">
+        {{ authService.isOwner() ? 'Review employee leave requests, check monthly/annual quotas, and manage your own leaves.' : 'Check your monthly off-days & annual leave balances and apply for leaves.' }}
+      </p>
+    </div>
+
+    <button (click)="openApplyModal()"
+            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Apply for Leave
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+    <span class="text-sm font-medium">{{ successMessage }}</span>
+    <button (click)="clearMessages()" class="text-emerald-600 hover:text-emerald-800 font-bold ml-4">&times;</button>
+  </div>
+
+  <div *ngIf="errorMessage" class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between">
+    <span class="text-sm font-medium">{{ errorMessage }}</span>
+    <button (click)="clearMessages()" class="text-rose-600 hover:text-rose-800 font-bold ml-4">&times;</button>
+  </div>
+
+  <!-- Navigation Tabs (Only for OWNER) -->
+  <div *ngIf="authService.isOwner()" class="flex border-b border-slate-200 gap-2">
+    <button (click)="activeTab = 'manage'"
+            [ngClass]="activeTab === 'manage' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+            class="px-5 py-3 border-b-2 text-sm transition-colors flex items-center gap-2">
+      Employee Leave Requests
+      <span *ngIf="pendingCount > 0" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700">
+        {{ pendingCount }} Pending
+      </span>
+    </button>
+
+    <button (click)="activeTab = 'my'"
+            [ngClass]="activeTab === 'my' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+            class="px-5 py-3 border-b-2 text-sm transition-colors">
+      My Leaves &amp; Balance
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: OWNER - MANAGE ALL EMPLOYEE LEAVE REQUESTS         -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'manage' && authService.isOwner()" class="space-y-6">
+
+    <!-- Quick Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Total Requests</span>
+        <p class="text-2xl font-black text-slate-800 mt-1">{{ allLeaves.length }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm">
+        <span class="text-xs text-amber-500 uppercase font-bold tracking-wider">Pending Approval</span>
+        <p class="text-2xl font-black text-amber-600 mt-1">{{ pendingCount }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+        <span class="text-xs text-emerald-500 uppercase font-bold tracking-wider">Approved</span>
+        <p class="text-2xl font-black text-emerald-600 mt-1">{{ approvedCount }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-rose-200 shadow-sm">
+        <span class="text-xs text-rose-500 uppercase font-bold tracking-wider">Rejected</span>
+        <p class="text-2xl font-black text-rose-600 mt-1">{{ rejectedCount }}</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="flex flex-wrap gap-2">
+      <button *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED']"
+              (click)="statusFilter = $any(st)"
+              [ngClass]="statusFilter === st ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+              class="px-4 py-1.5 rounded-full text-xs font-semibold border transition">
+        {{ st }}
+      </button>
+    </div>
+
+    <!-- All Requests Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-slate-700 uppercase font-semibold text-xs border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Employee</th>
+              <th class="py-3 px-4">Leave Type</th>
+              <th class="py-3 px-4">Dates</th>
+              <th class="py-3 px-4">Days</th>
+              <th class="py-3 px-4">Reason</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let leave of filteredAllLeaves" class="hover:bg-slate-50 transition-colors">
+              <td class="py-3 px-4">
+                <p class="font-bold text-slate-800">{{ leave.fullName }}</p>
+                <p class="text-xs text-slate-400">{{ leave.designation }} (&#64;{{ leave.username }})</p>
+              </td>
+              <td class="py-3 px-4">
+                <span [ngClass]="{
+                  'bg-emerald-50 text-emerald-700 border-emerald-200': leave.leaveType === 'MONTHLY_OFF',
+                  'bg-blue-50 text-blue-700 border-blue-200': leave.leaveType === 'CASUAL',
+                  'bg-purple-50 text-purple-700 border-purple-200': leave.leaveType === 'MEDICAL',
+                  'bg-slate-100 text-slate-700 border-slate-300': leave.leaveType === 'NO_PAY'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ formatLeaveType(leave.leaveType) }}
+                </span>
+              </td>
+              <td class="py-3 px-4 font-mono text-xs text-slate-700">
+                <div>{{ leave.startDate }}</div>
+                <div *ngIf="leave.startDate !== leave.endDate" class="text-slate-400">to {{ leave.endDate }}</div>
+              </td>
+              <td class="py-3 px-4 font-bold text-slate-800">{{ leave.totalDays }}</td>
+              <td class="py-3 px-4 max-w-xs">
+                <p class="text-slate-700 text-xs line-clamp-2" [title]="leave.reason">{{ leave.reason }}</p>
+                <p *ngIf="leave.adminRemarks" class="text-[11px] text-indigo-600 mt-1 italic">
+                  Remarks: {{ leave.adminRemarks }}
+                </p>
+              </td>
+              <td class="py-3 px-4">
+                <span [ngClass]="{
+                  'bg-amber-50 text-amber-700 border-amber-200': leave.status === 'PENDING',
+                  'bg-emerald-50 text-emerald-700 border-emerald-200': leave.status === 'APPROVED',
+                  'bg-rose-50 text-rose-700 border-rose-200': leave.status === 'REJECTED'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ leave.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <div *ngIf="leave.status === 'PENDING'" class="flex items-center justify-center gap-2">
+                  <button (click)="openReviewModal(leave, 'APPROVED')"
+                          class="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-semibold transition">
+                    Approve
+                  </button>
+                  <button (click)="openReviewModal(leave, 'REJECTED')"
+                          class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-lg text-xs font-semibold transition">
+                    Reject
+                  </button>
+                </div>
+                <span *ngIf="leave.status !== 'PENDING'" class="text-xs text-slate-400">Reviewed</span>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredAllLeaves.length === 0">
+              <td colspan="7" class="text-center py-10 text-slate-400">No leave requests found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: MY LEAVES & BALANCE CARDS (All Users)              -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'my'" class="space-y-6">
+
+    <!-- Notice if Salary Structure is not configured -->
+    <div *ngIf="myBalance && !myBalance.salaryStructureConfigured"
+         class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+      <strong>Note:</strong> Your Salary Structure has not been configured by the Owner yet. Monthly Off-Days, Casual &amp; Medical leave quotas are currently 0. You can still submit <strong>No-Pay</strong> leave requests if needed.
+    </div>
+
+    <!-- Leave Balance Cards (All 4 Types) -->
+    <div *ngIf="myBalance" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <!-- 1. Monthly Paid Off-Days (Current Month Balance) -->
+      <div class="bg-white p-5 rounded-xl border border-emerald-200 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-emerald-600 tracking-wider">Monthly Off ({{ currentMonthName }})</span>
+          <span class="text-xs text-slate-400">Quota: {{ myBalance.monthlyFreeOffDays }}</span>
+        </div>
+        <p class="text-3xl font-black text-emerald-700 mt-2">
+          {{ myBalance.remainingMonthlyOffDays }} <span class="text-sm font-normal text-slate-400">days left</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Used: {{ myBalance.usedMonthlyOffDays }} &bull; Pending: {{ myBalance.pendingMonthlyOffDays }}
+        </p>
+      </div>
+
+      <!-- 2. Annual Casual Leave -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-blue-600 tracking-wider">Casual Leave ({{ currentYear }})</span>
+          <span class="text-xs text-slate-400">Quota: {{ myBalance.annualCasualQuota }}</span>
+        </div>
+        <p class="text-3xl font-black text-slate-800 mt-2">
+          {{ myBalance.remainingCasualDays }} <span class="text-sm font-normal text-slate-400">days left</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Used: {{ myBalance.usedCasualDays }} &bull; Pending: {{ myBalance.pendingCasualDays }}
+        </p>
+      </div>
+
+      <!-- 3. Annual Medical Leave -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-purple-600 tracking-wider">Medical Leave ({{ currentYear }})</span>
+          <span class="text-xs text-slate-400">Quota: {{ myBalance.annualMedicalQuota }}</span>
+        </div>
+        <p class="text-3xl font-black text-slate-800 mt-2">
+          {{ myBalance.remainingMedicalDays }} <span class="text-sm font-normal text-slate-400">days left</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Used: {{ myBalance.usedMedicalDays }} &bull; Pending: {{ myBalance.pendingMedicalDays }}
+        </p>
+      </div>
+
+      <!-- 4. No-Pay Leaves Used -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase text-slate-500 tracking-wider">No-Pay Leaves ({{ currentYear }})</span>
+        <p class="text-3xl font-black text-slate-800 mt-2">
+          {{ myBalance.usedNoPayDays }} <span class="text-sm font-normal text-slate-400">days</span>
+        </p>
+        <p class="text-xs text-slate-500 mt-1">Approved No-Pay leaves this year</p>
+      </div>
+    </div>
+
+    <!-- My Leave History Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">My Leave History</h3>
+          <p class="text-xs text-slate-500">Track approval status and Owner remarks for your requests.</p>
+        </div>
+        <span class="text-xs text-slate-400">{{ myLeaves.length }} request(s)</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-slate-700 uppercase font-semibold text-xs border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Type</th>
+              <th class="py-3 px-4">Start Date</th>
+              <th class="py-3 px-4">End Date</th>
+              <th class="py-3 px-4">Days</th>
+              <th class="py-3 px-4">Reason</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Remarks</th>
+              <th class="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let item of myLeaves" class="hover:bg-slate-50 transition-colors">
+              <td class="py-3 px-4">
+                <span [ngClass]="{
+                  'bg-emerald-50 text-emerald-700 border-emerald-200': item.leaveType === 'MONTHLY_OFF',
+                  'bg-blue-50 text-blue-700 border-blue-200': item.leaveType === 'CASUAL',
+                  'bg-purple-50 text-purple-700 border-purple-200': item.leaveType === 'MEDICAL',
+                  'bg-slate-100 text-slate-700 border-slate-300': item.leaveType === 'NO_PAY'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ formatLeaveType(item.leaveType) }}
+                </span>
+              </td>
+              <td class="py-3 px-4 font-mono text-xs">{{ item.startDate }}</td>
+              <td class="py-3 px-4 font-mono text-xs">{{ item.endDate }}</td>
+              <td class="py-3 px-4 font-bold text-slate-800">{{ item.totalDays }}</td>
+              <td class="py-3 px-4 max-w-xs text-xs text-slate-700">{{ item.reason }}</td>
+              <td class="py-3 px-4">
+                <span [ngClass]="{
+                  'bg-amber-50 text-amber-700 border-amber-200': item.status === 'PENDING',
+                  'bg-emerald-50 text-emerald-700 border-emerald-200': item.status === 'APPROVED',
+                  'bg-rose-50 text-rose-700 border-rose-200': item.status === 'REJECTED'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-500">{{ item.adminRemarks || '-' }}</td>
+              <td class="py-3 px-4 text-center">
+                <button *ngIf="item.status === 'PENDING'" (click)="cancelLeave(item)"
+                        class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-semibold transition">
+                  Cancel
+                </button>
+                <span *ngIf="item.status !== 'PENDING'" class="text-xs text-slate-300">-</span>
+              </td>
+            </tr>
+
+            <tr *ngIf="myLeaves.length === 0">
+              <td colspan="8" class="text-center py-10 text-slate-400">You have not submitted any leave requests yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: APPLY FOR LEAVE                                  -->
+  <!-- ========================================================= -->
+  <div *ngIf="showApplyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 text-lg">Apply for Leave</h3>
+        <button (click)="closeApplyModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+
+      <form [formGroup]="applyForm" (ngSubmit)="submitLeaveRequest()" class="p-6 space-y-4">
+
+        <div *ngIf="applyFormError" class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          {{ applyFormError }}
+        </div>
+
+        <!-- Leave Type -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Type</label>
+          <select formControlName="leaveType"
+                  class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="MONTHLY_OFF">Monthly Paid Off-Day ({{ currentMonthName }} left: {{ myBalance?.remainingMonthlyOffDays ?? 0 }} / {{ myBalance?.monthlyFreeOffDays ?? 0 }})</option>
+            <option value="CASUAL">Casual Leave ({{ currentYear }} left: {{ myBalance?.remainingCasualDays ?? 0 }} / {{ myBalance?.annualCasualQuota ?? 0 }})</option>
+            <option value="MEDICAL">Medical Leave ({{ currentYear }} left: {{ myBalance?.remainingMedicalDays ?? 0 }} / {{ myBalance?.annualMedicalQuota ?? 0 }})</option>
+            <option value="NO_PAY">No-Pay Leave</option>
+          </select>
+        </div>
+
+        <!-- Half Day Checkbox -->
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="halfDayCheck" formControlName="halfDay"
+                 class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500" />
+          <label for="halfDayCheck" class="text-sm font-medium text-slate-700 cursor-pointer">
+            Half-Day Leave (0.5 day)
+          </label>
+        </div>
+
+        <!-- Date Range -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Date</label>
+            <input type="date" formControlName="startDate"
+                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Date</label>
+            <input type="date" formControlName="endDate"
+                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-400" />
+          </div>
+        </div>
+
+        <!-- Live Days Calculation Preview -->
+        <div class="px-4 py-2.5 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-between text-xs">
+          <span class="font-semibold text-indigo-700">Calculated Leave Duration:</span>
+          <span class="font-black text-indigo-900 text-sm">{{ calculatedDays }} day(s)</span>
+        </div>
+
+        <!-- Reason -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Reason</label>
+          <textarea formControlName="reason" rows="3" placeholder="Briefly explain the reason for leave..."
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" (click)="closeApplyModal()"
+                  class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="applyForm.invalid || calculatedDays <= 0 || isSubmitting"
+                  class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50">
+            {{ isSubmitting ? 'Submitting...' : 'Submit Request' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: OWNER REVIEW MODAL (APPROVE / REJECT)            -->
+  <!-- ========================================================= -->
+  <div *ngIf="showReviewModal && selectedLeave" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 text-lg">
+          {{ reviewAction === 'APPROVED' ? 'Approve Leave Request' : 'Reject Leave Request' }}
+        </h3>
+        <button (click)="closeReviewModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Request Summary -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Employee:</span>
+            <span class="font-bold text-slate-800">{{ selectedLeave.fullName }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Leave Type:</span>
+            <span class="font-semibold text-indigo-700">{{ formatLeaveType(selectedLeave.leaveType) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Period:</span>
+            <span class="font-mono text-xs text-slate-800">{{ selectedLeave.startDate }} to {{ selectedLeave.endDate }} ({{ selectedLeave.totalDays }} d)</span>
+          </div>
+          <div class="pt-1 border-t border-slate-200">
+            <span class="text-xs text-slate-500 block">Reason:</span>
+            <p class="text-xs text-slate-700 mt-0.5">{{ selectedLeave.reason }}</p>
+          </div>
+        </div>
+
+        <!-- Employee's Remaining Balance Preview -->
+        <div *ngIf="selectedEmployeeBalance" class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 space-y-1">
+          <p class="font-bold">Employee's Remaining Balance ({{ selectedEmployeeBalance.year }} / Month {{ selectedEmployeeBalance.month }}):</p>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div>Monthly Off: <strong>{{ selectedEmployeeBalance.remainingMonthlyOffDays }} / {{ selectedEmployeeBalance.monthlyFreeOffDays }}</strong></div>
+            <div>Casual: <strong>{{ selectedEmployeeBalance.remainingCasualDays }} / {{ selectedEmployeeBalance.annualCasualQuota }}</strong></div>
+            <div>Medical: <strong>{{ selectedEmployeeBalance.remainingMedicalDays }} / {{ selectedEmployeeBalance.annualMedicalQuota }}</strong></div>
+          </div>
+        </div>
+
+        <!-- Auto-Attendance Sync Info -->
+        <div *ngIf="reviewAction === 'APPROVED' && selectedLeave.totalDays >= 1"
+             class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+          Approving this full-day leave will automatically mark <strong>ON_LEAVE</strong> in the Attendance Sheet for these dates.
+        </div>
+
+        <!-- Admin Remarks -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Owner Remarks {{ reviewAction === 'REJECTED' ? '(Recommended)' : '(Optional)' }}
+          </label>
+          <textarea [(ngModel)]="reviewRemarks" rows="2" placeholder="Add a note for the employee..."
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" (click)="closeReviewModal()"
+                  class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="button" (click)="submitReview()" [disabled]="isReviewing"
+                  [ngClass]="reviewAction === 'APPROVED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+                  class="px-5 py-2 text-white rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50">
+            {{ isReviewing ? 'Processing...' : (reviewAction === 'APPROVED' ? 'Confirm Approve' : 'Confirm Reject') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

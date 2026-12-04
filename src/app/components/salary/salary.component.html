@@ -2,9 +2,9 @@
 
   <!-- Page Header -->
   <div>
-    <h2 class="text-2xl font-bold text-gray-800">Salary & Payroll Management</h2>
+    <h2 class="text-2xl font-bold text-gray-800">Salary &amp; Payroll Management</h2>
     <p class="text-sm text-gray-500">
-      {{ authService.isOwner() ? 'Configure employee salary structures, advances, and monthly payroll' : 'View your salary structure, advances, and monthly payslips' }}
+      {{ authService.isOwner() ? 'Configure employee salary structures, manage salary advances, and run monthly payroll' : 'View your salary structure, request advances, and view monthly payslips' }}
     </p>
   </div>
 
@@ -18,8 +18,12 @@
 
     <button (click)="activeTab = 'advances'"
       [ngClass]="activeTab === 'advances' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'"
-      class="px-4 py-2 rounded-lg text-sm font-semibold border border-gray-200 transition">
-      Salary Advances
+      class="px-4 py-2 rounded-lg text-sm font-semibold border border-gray-200 transition flex items-center gap-2">
+      <span>Salary Advances</span>
+      <span *ngIf="authService.isOwner() && pendingAdvancesCount > 0"
+            class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">
+        {{ pendingAdvancesCount }}
+      </span>
     </button>
 
     <button (click)="activeTab = 'payroll'"
@@ -29,14 +33,22 @@
     </button>
   </div>
 
-  <!-- Success Banner -->
+  <!-- Success & Error Banners -->
   <div *ngIf="successMessage"
     class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg flex justify-between items-center text-sm font-medium">
     <span>{{ successMessage }}</span>
-    <button (click)="successMessage = ''" class="text-green-700 font-bold ml-4">✕</button>
+    <button (click)="successMessage = ''" class="text-green-700 font-bold ml-4">&times;</button>
   </div>
 
+  <div *ngIf="errorMessage"
+    class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-lg flex justify-between items-center text-sm font-medium">
+    <span>{{ errorMessage }}</span>
+    <button (click)="errorMessage = ''" class="text-red-700 font-bold ml-4">&times;</button>
+  </div>
 
+  <!-- ========================================================= -->
+  <!-- TAB 1: SALARY STRUCTURES                                  -->
+  <!-- ========================================================= -->
   <div *ngIf="activeTab === 'structures'">
 
     <!-- Loading -->
@@ -44,7 +56,7 @@
       Loading salary data... Please wait.
     </div>
 
-    <!-- A. OWNER VIEW (Table of Active Users & Their Salary Status) -->
+    <!-- A. OWNER VIEW -->
     <div *ngIf="!isLoading && authService.isOwner()" class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
@@ -61,15 +73,12 @@
         <tbody class="divide-y divide-gray-100 text-sm">
 
           <tr *ngFor="let user of users" class="hover:bg-gray-50 transition">
-            <!-- Employee -->
             <td class="p-4">
               <p class="font-semibold text-gray-800">{{ user.fullName }}</p>
-              <p class="text-xs text-gray-500">{{ user.designation }} (@{{ user.username }})</p>
+              <p class="text-xs text-gray-500">{{ user.designation }} (&#64;{{ user.username }})</p>
             </td>
 
-            <!-- Use ng-container to hold lookup result cleanly -->
             <ng-container *ngIf="getStructureForUser(user.id) as s; else notConfigured">
-              <!-- Employment Type -->
               <td class="p-4">
                 <span
                   [ngClass]="s.employmentType === 'PERMANENT' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'"
@@ -78,7 +87,6 @@
                 </span>
               </td>
 
-              <!-- Basic or Daily Pay -->
               <td class="p-4 font-semibold text-gray-800">
                 <span *ngIf="s.employmentType === 'PERMANENT'">
                   LKR {{ s.basicSalary | number:'1.2-2' }} <span class="text-xs font-normal text-gray-500">/mo</span>
@@ -88,12 +96,10 @@
                 </span>
               </td>
 
-              <!-- OT Rate -->
               <td class="p-4 text-gray-700">
                 LKR {{ s.hourlyOvertimeRate | number:'1.2-2' }}
               </td>
 
-              <!-- EPF / ETF -->
               <td class="p-4 text-center">
                 <span
                   [ngClass]="s.epfEtfEligible ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
@@ -102,13 +108,11 @@
                 </span>
               </td>
 
-              <!-- Bank Info -->
               <td class="p-4">
                 <p class="text-gray-800 font-medium text-xs">{{ s.bankName || 'Not set' }}</p>
                 <p class="text-gray-500 text-xs">{{ s.accountNumber || '-' }}</p>
               </td>
 
-              <!-- Edit Button -->
               <td class="p-4 text-center">
                 <button (click)="openSetupModal(user)"
                   class="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded text-xs font-semibold transition">
@@ -117,7 +121,6 @@
               </td>
             </ng-container>
 
-            <!-- If Not Configured Yet -->
             <ng-template #notConfigured>
               <td colspan="5" class="p-4">
                 <span class="bg-yellow-100 text-yellow-800 px-2.5 py-1 rounded-full text-xs font-semibold">
@@ -143,13 +146,12 @@
       </table>
     </div>
 
+    <!-- B. EMPLOYEE VIEW -->
     <div *ngIf="!isLoading && authService.isEmployee()">
 
-      <!-- Not Configured Notice -->
       <div *ngIf="!myStructure" class="bg-blue-50 border border-blue-200 text-blue-800 p-6 rounded-lg text-sm">
         Your salary structure has not been configured by the Owner yet. Please check back later.
       </div>
-
 
       <div *ngIf="myStructure" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 max-w-3xl">
         <div class="flex justify-between items-center border-b pb-4 mb-6">
@@ -180,7 +182,7 @@
           </div>
 
           <div class="p-4 rounded-lg border border-gray-200 space-y-2">
-            <p class="text-xs text-gray-500 uppercase font-semibold">Statutory & Leave Entitlements</p>
+            <p class="text-xs text-gray-500 uppercase font-semibold">Statutory &amp; Leave Entitlements</p>
             <p class="text-gray-700">
               <span class="font-semibold">EPF / ETF Eligible:</span>
               <span [ngClass]="myStructure.epfEtfEligible ? 'text-green-600 font-bold' : 'text-gray-500'">
@@ -204,17 +206,486 @@
 
   </div>
 
+  <!-- ========================================================= -->
+  <!-- TAB 2: SALARY ADVANCES                                    -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'advances'" class="space-y-6">
 
-  <div *ngIf="activeTab === 'advances'" class="bg-white rounded-lg p-10 text-center text-gray-500 border border-gray-200">
-    Salary Advances module will be implemented here next.
+    <!-- A. OWNER ADVANCES VIEW -->
+    <div *ngIf="authService.isOwner()" class="space-y-6">
+
+      <!-- Owner Action Bar -->
+      <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">Employee Salary Advances</h3>
+          <p class="text-xs text-gray-500">Approve employee requests or directly record cash advances given at the shop. Approved advances are automatically deducted in Monthly Payroll.</p>
+        </div>
+
+        <button (click)="openOwnerAdvanceModal()"
+          class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition self-start sm:self-auto">
+          + Record Cash Advance
+        </button>
+      </div>
+
+      <!-- Owner Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-amber-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-amber-600 tracking-wider">Pending Requests</span>
+          <p class="text-2xl font-black text-amber-700 mt-1">{{ pendingAdvancesCount }}</p>
+          <p class="text-xs text-gray-500 mt-1">Total: LKR {{ pendingAdvancesAmount | number:'1.2-2' }}</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-green-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-green-600 tracking-wider">Approved ({{ getMonthName(currentMonth) }} {{ currentYear }})</span>
+          <p class="text-2xl font-black text-green-700 mt-1">LKR {{ approvedThisMonthAmount | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Scheduled for current month payroll deduction</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-gray-500 tracking-wider">Total Records</span>
+          <p class="text-2xl font-black text-gray-800 mt-1">{{ allAdvances.length }}</p>
+          <p class="text-xs text-gray-500 mt-1">All-time salary advance history</p>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap gap-2">
+        <button *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED']"
+                (click)="advanceStatusFilter = $any(st)"
+                [ngClass]="advanceStatusFilter === st ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                class="px-4 py-1.5 rounded-full text-xs font-semibold border transition">
+          {{ st }}
+        </button>
+      </div>
+
+      <!-- Owner Advances Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs border-b border-gray-200">
+            <tr>
+              <th class="p-4">Employee</th>
+              <th class="p-4">Amount</th>
+              <th class="p-4">Advance Date</th>
+              <th class="p-4">Deduction Month</th>
+              <th class="p-4">Reason</th>
+              <th class="p-4">Status</th>
+              <th class="p-4 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let adv of filteredAdvances" class="hover:bg-gray-50 transition">
+              <td class="p-4">
+                <p class="font-semibold text-gray-800">{{ adv.fullName }}</p>
+                <p class="text-xs text-gray-500">{{ adv.designation }} (&#64;{{ adv.username }})</p>
+              </td>
+              <td class="p-4 font-bold text-gray-800">
+                LKR {{ adv.amount | number:'1.2-2' }}
+              </td>
+              <td class="p-4 font-mono text-xs text-gray-700">{{ adv.advanceDate }}</td>
+              <td class="p-4">
+                <span class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-semibold">
+                  {{ getMonthName(adv.deductionMonth) }} {{ adv.deductionYear }}
+                </span>
+              </td>
+              <td class="p-4 max-w-xs text-xs text-gray-700">{{ adv.reason }}</td>
+              <td class="p-4">
+                <span [ngClass]="{
+                  'bg-amber-50 text-amber-700 border-amber-200': adv.status === 'PENDING',
+                  'bg-green-50 text-green-700 border-green-200': adv.status === 'APPROVED',
+                  'bg-red-50 text-red-700 border-red-200': adv.status === 'REJECTED'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ adv.status }}
+                </span>
+              </td>
+              <td class="p-4 text-center">
+                <div *ngIf="adv.status === 'PENDING'" class="flex items-center justify-center gap-2">
+                  <button (click)="openReviewAdvanceModal(adv, 'APPROVED')"
+                    class="px-3 py-1 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded text-xs font-semibold transition">
+                    Approve
+                  </button>
+                  <button (click)="openReviewAdvanceModal(adv, 'REJECTED')"
+                    class="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded text-xs font-semibold transition">
+                    Reject
+                  </button>
+                </div>
+                <span *ngIf="adv.status !== 'PENDING'" class="text-xs text-gray-400">Reviewed</span>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredAdvances.length === 0">
+              <td colspan="7" class="p-10 text-center text-gray-400">No salary advance records found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- B. EMPLOYEE ADVANCES VIEW -->
+    <div *ngIf="authService.isEmployee()" class="space-y-6">
+
+      <!-- Employee Action Bar -->
+      <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">My Salary Advances</h3>
+          <p class="text-xs text-gray-500">Request an advance against your upcoming monthly salary (up to 50% of basic salary for Permanent staff).</p>
+        </div>
+
+        <button (click)="openRequestAdvanceModal()"
+                [disabled]="!myAdvanceSummary?.salaryStructureConfigured"
+                class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white text-sm font-semibold rounded-lg shadow-sm transition self-start sm:self-auto">
+          + Request Salary Advance
+        </button>
+      </div>
+
+      <!-- Not Configured Notice -->
+      <div *ngIf="myAdvanceSummary && !myAdvanceSummary.salaryStructureConfigured"
+           class="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm">
+        Your Salary Structure has not been configured yet. Please contact the Owner before requesting a salary advance.
+      </div>
+
+      <!-- Employee Monthly Limit Summary Cards -->
+      <div *ngIf="myAdvanceSummary && myAdvanceSummary.salaryStructureConfigured" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-blue-600 tracking-wider">Max Limit ({{ getMonthName(myAdvanceSummary.month) }})</span>
+          <p class="text-2xl font-black text-gray-800 mt-1">LKR {{ myAdvanceSummary.maxMonthlyLimit | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Monthly advance cap</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-green-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-green-600 tracking-wider">Approved ({{ getMonthName(myAdvanceSummary.month) }})</span>
+          <p class="text-2xl font-black text-green-700 mt-1">LKR {{ myAdvanceSummary.approvedTotal | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Will be deducted in payroll</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-amber-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-amber-600 tracking-wider">Pending Approval</span>
+          <p class="text-2xl font-black text-amber-700 mt-1">LKR {{ myAdvanceSummary.pendingTotal | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Awaiting Owner review</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-blue-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-indigo-600 tracking-wider">Available to Request</span>
+          <p class="text-2xl font-black text-indigo-700 mt-1">LKR {{ myAdvanceSummary.remainingAvailable | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Remaining for {{ getMonthName(myAdvanceSummary.month) }} {{ myAdvanceSummary.year }}</p>
+        </div>
+      </div>
+
+      <!-- Employee My Advances History Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+          <h4 class="font-bold text-gray-800">My Advance History</h4>
+          <span class="text-xs text-gray-400">{{ myAdvances.length }} request(s)</span>
+        </div>
+
+        <table class="w-full text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs border-b border-gray-200">
+            <tr>
+              <th class="p-4">Advance Date</th>
+              <th class="p-4">Amount</th>
+              <th class="p-4">Deduction Month</th>
+              <th class="p-4">Reason</th>
+              <th class="p-4">Status</th>
+              <th class="p-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let item of myAdvances" class="hover:bg-gray-50 transition">
+              <td class="p-4 font-mono text-xs">{{ item.advanceDate }}</td>
+              <td class="p-4 font-bold text-gray-800">LKR {{ item.amount | number:'1.2-2' }}</td>
+              <td class="p-4">
+                <span class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-semibold">
+                  {{ getMonthName(item.deductionMonth) }} {{ item.deductionYear }}
+                </span>
+              </td>
+              <td class="p-4 max-w-xs text-xs text-gray-700">{{ item.reason }}</td>
+              <td class="p-4">
+                <span [ngClass]="{
+                  'bg-amber-50 text-amber-700 border-amber-200': item.status === 'PENDING',
+                  'bg-green-50 text-green-700 border-green-200': item.status === 'APPROVED',
+                  'bg-red-50 text-red-700 border-red-200': item.status === 'REJECTED'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="p-4 text-center">
+                <button *ngIf="item.status === 'PENDING'" (click)="cancelMyAdvance(item)"
+                  class="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded text-xs font-semibold transition">
+                  Cancel
+                </button>
+                <span *ngIf="item.status !== 'PENDING'" class="text-xs text-gray-300">-</span>
+              </td>
+            </tr>
+
+            <tr *ngIf="myAdvances.length === 0">
+              <td colspan="6" class="p-10 text-center text-gray-400">You have not requested any salary advances yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 
-  <div *ngIf="activeTab === 'payroll'" class="bg-white rounded-lg p-10 text-center text-gray-500 border border-gray-200">
-    Monthly Payroll & Payslips module will be implemented here next.
+    <!-- ========================================================= -->
+  <!-- TAB 3: MONTHLY PAYROLL & JASPER A4 PAYSLIPS               -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'payroll'" class="space-y-6">
+
+    <!-- A. OWNER MONTHLY PAYROLL VIEW -->
+    <div *ngIf="authService.isOwner()" class="space-y-6">
+
+      <!-- Month-wise Filter & Generate Action Bar -->
+      <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Month</label>
+            <select [(ngModel)]="payrollMonth" (change)="loadMonthlyPayroll()"
+              class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-semibold text-gray-700 focus:ring-2 focus:ring-blue-500">
+              <option *ngFor="let m of months" [value]="m.value">{{ m.name }}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Year</label>
+            <input type="number" [(ngModel)]="payrollYear" (change)="loadMonthlyPayroll()" min="2020" max="2100"
+              class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-semibold text-gray-700 focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Status</label>
+            <select [(ngModel)]="payrollStatusFilter" (change)="loadMonthlyPayroll()"
+              class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-semibold text-gray-700 focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">All Statuses</option>
+              <option value="DRAFT">DRAFT</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="PAID">PAID</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button *ngIf="draftPayrollCount > 0" (click)="confirmAllDraftsForMonth()"
+            class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+            Confirm All Drafts ({{ draftPayrollCount }})
+          </button>
+
+          <button (click)="generatePayrollForSelectedMonth()" [disabled]="isGeneratingPayroll"
+            class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+            {{ isGeneratingPayroll ? 'Generating...' : 'Generate / Refresh Payroll' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Monthly Payroll Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-gray-500 tracking-wider">Period &amp; Employees</span>
+          <p class="text-xl font-black text-gray-800 mt-1">{{ getFullMonthName(payrollMonth) }} {{ payrollYear }}</p>
+          <p class="text-xs text-gray-500 mt-1">{{ payrollRecords.length }} payroll record(s)</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-blue-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-blue-600 tracking-wider">Total Gross Salaries</span>
+          <p class="text-2xl font-black text-blue-700 mt-1">LKR {{ totalPayrollGross | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Basic + OT + Allowances</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-green-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-green-600 tracking-wider">Total Net Payable</span>
+          <p class="text-2xl font-black text-green-700 mt-1">LKR {{ totalPayrollNet | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">After No-Pay, EPF 8% &amp; Advances</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-purple-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-purple-600 tracking-wider">Employer EPF 12% + ETF 3%</span>
+          <p class="text-2xl font-black text-purple-700 mt-1">LKR {{ totalCompanyStatutory | number:'1.2-2' }}</p>
+          <p class="text-xs text-gray-500 mt-1">Company statutory contributions</p>
+        </div>
+      </div>
+
+      <!-- Monthly Payroll Sheet Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs border-b border-gray-200">
+            <tr>
+              <th class="p-4">Employee</th>
+              <th class="p-4">Attendance</th>
+              <th class="p-4">Earnings (LKR)</th>
+              <th class="p-4">Deductions (LKR)</th>
+              <th class="p-4">Net Salary</th>
+              <th class="p-4">Status</th>
+              <th class="p-4 text-center">Actions &amp; Payslip</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let rec of payrollRecords" class="hover:bg-gray-50 transition">
+              <td class="p-4">
+                <p class="font-bold text-gray-800">{{ rec.fullName }}</p>
+                <p class="text-xs text-gray-500">{{ rec.designation }} &bull; {{ rec.employmentType }}</p>
+              </td>
+
+              <td class="p-4 text-xs space-y-0.5">
+                <div>Present: <strong>{{ rec.presentDays }}</strong> / {{ rec.totalWorkingDays }}d</div>
+                <div class="text-blue-600">Paid Leave: {{ rec.paidLeaveDays }}d &bull; OT: {{ rec.totalOvertimeHours }}h</div>
+                <div *ngIf="rec.noPayDays > 0" class="text-red-600 font-semibold">No-Pay: {{ rec.noPayDays }}d</div>
+              </td>
+
+              <td class="p-4 text-xs space-y-0.5">
+                <div>Base: <strong>{{ rec.basicOrDailyEarnings | number:'1.2-2' }}</strong></div>
+                <div>OT: {{ rec.overtimePay | number:'1.2-2' }}</div>
+                <div>Allowances: {{ (rec.repairAllowance + rec.otherAllowances) | number:'1.2-2' }}</div>
+                <div class="text-blue-700 font-bold border-t pt-0.5">Gross: {{ rec.grossSalary | number:'1.2-2' }}</div>
+              </td>
+
+              <td class="p-4 text-xs space-y-0.5">
+                <div>No-Pay: {{ rec.noPayDeduction | number:'1.2-2' }}</div>
+                <div>EPF 8%: {{ rec.epfEmployee8 | number:'1.2-2' }}</div>
+                <div>Advance: {{ rec.salaryAdvanceDeduction | number:'1.2-2' }}</div>
+                <div class="text-red-700 font-bold border-t pt-0.5">Total: {{ rec.totalDeductions | number:'1.2-2' }}</div>
+              </td>
+
+              <td class="p-4">
+                <p class="text-base font-black text-green-700">LKR {{ rec.netSalary | number:'1.2-2' }}</p>
+                <p class="text-[11px] text-gray-400">Co. EPF/ETF: {{ (rec.epfEmployer12 + rec.etfEmployer3) | number:'1.2-2' }}</p>
+              </td>
+
+              <td class="p-4">
+                <span [ngClass]="{
+                  'bg-amber-50 text-amber-700 border-amber-200': rec.status === 'DRAFT',
+                  'bg-blue-50 text-blue-700 border-blue-200': rec.status === 'CONFIRMED',
+                  'bg-green-50 text-green-700 border-green-200': rec.status === 'PAID'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ rec.status }}
+                </span>
+              </td>
+
+              <td class="p-4 text-center">
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
+                  <button *ngIf="rec.status === 'DRAFT'" (click)="openAllowanceModal(rec)"
+                    class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-semibold transition">
+                    Allowances
+                  </button>
+
+                  <button *ngIf="rec.status === 'DRAFT'" (click)="changePayrollStatus(rec, 'CONFIRMED')"
+                    class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded text-xs font-semibold transition">
+                    Confirm
+                  </button>
+
+                  <button *ngIf="rec.status === 'CONFIRMED'" (click)="changePayrollStatus(rec, 'PAID')"
+                    class="px-2.5 py-1 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 rounded text-xs font-semibold transition">
+                    Mark Paid
+                  </button>
+
+                  <button (click)="openPayslipPdf(rec, false)" [disabled]="downloadingPayslipId === rec.id"
+                    class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded text-xs font-semibold transition">
+                    {{ downloadingPayslipId === rec.id ? '...' : 'View PDF' }}
+                  </button>
+
+                  <button (click)="openPayslipPdf(rec, true)" [disabled]="downloadingPayslipId === rec.id"
+                    class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold transition">
+                    Download
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="!isPayrollLoading && payrollRecords.length === 0">
+              <td colspan="7" class="p-10 text-center text-gray-400">
+                No payroll records found for {{ getFullMonthName(payrollMonth) }} {{ payrollYear }}. Click <strong>"Generate / Refresh Payroll"</strong> to calculate salaries.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- B. EMPLOYEE MY PAYSLIPS VIEW -->
+    <div *ngIf="authService.isEmployee()" class="space-y-6">
+
+      <!-- Month-wise Filter Bar -->
+      <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">My Monthly Payslips</h3>
+          <p class="text-xs text-gray-500">View and download your official A4 PDF payslips for confirmed and paid months.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select [(ngModel)]="myPayslipFilterMonth" (change)="loadMyPayslips()"
+            class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500">
+            <option [value]="0">All Months</option>
+            <option *ngFor="let m of months" [value]="m.value">{{ m.name }}</option>
+          </select>
+
+          <input type="number" [(ngModel)]="myPayslipFilterYear" (change)="loadMyPayslips()" min="2020" max="2100"
+            class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <!-- Employee Payslips Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs border-b border-gray-200">
+            <tr>
+              <th class="p-4">Pay Period</th>
+              <th class="p-4">Attendance</th>
+              <th class="p-4">Gross Salary</th>
+              <th class="p-4">Deductions</th>
+              <th class="p-4">Net Salary</th>
+              <th class="p-4">Status</th>
+              <th class="p-4 text-center">A4 Payslip (PDF)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let slip of myPayslips" class="hover:bg-gray-50 transition">
+              <td class="p-4 font-bold text-gray-800">
+                {{ getFullMonthName(slip.payrollMonth) }} {{ slip.payrollYear }}
+              </td>
+              <td class="p-4 text-xs">
+                Present: <strong>{{ slip.presentDays }}</strong> / {{ slip.totalWorkingDays }}d
+                <span *ngIf="slip.totalOvertimeHours > 0" class="text-amber-600 font-semibold ml-1">(OT: {{ slip.totalOvertimeHours }}h)</span>
+              </td>
+              <td class="p-4 font-semibold text-gray-800">LKR {{ slip.grossSalary | number:'1.2-2' }}</td>
+              <td class="p-4 text-red-600 font-semibold">- LKR {{ slip.totalDeductions | number:'1.2-2' }}</td>
+              <td class="p-4 text-base font-black text-green-700">LKR {{ slip.netSalary | number:'1.2-2' }}</td>
+              <td class="p-4">
+                <span [ngClass]="slip.status === 'PAID' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'"
+                  class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ slip.status }}
+                </span>
+              </td>
+              <td class="p-4 text-center">
+                <div class="flex items-center justify-center gap-2">
+                  <button (click)="openPayslipPdf(slip, false)" [disabled]="downloadingPayslipId === slip.id"
+                    class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition">
+                    {{ downloadingPayslipId === slip.id ? 'Generating...' : 'View PDF' }}
+                  </button>
+                  <button (click)="openPayslipPdf(slip, true)" [disabled]="downloadingPayslipId === slip.id"
+                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition">
+                    Download
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="!isPayrollLoading && myPayslips.length === 0">
+              <td colspan="7" class="p-10 text-center text-gray-400">
+                No released payslips found for the selected period.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
+
+  
 
 </div>
 
+<!-- ========================================================= -->
+<!-- MODAL 1: SALARY STRUCTURE SETUP (OWNER)                   -->
+<!-- ========================================================= -->
 <div *ngIf="showSetupModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
   <div class="bg-white rounded-xl shadow-lg w-full max-w-xl p-6 max-h-[90vh] overflow-y-auto">
 
@@ -223,17 +694,15 @@
         <h3 class="text-lg font-bold text-gray-800">Salary Structure Setup</h3>
         <p class="text-xs text-gray-500">{{ selectedUser?.fullName }} ({{ selectedUser?.designation }})</p>
       </div>
-      <button (click)="closeSetupModal()" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+      <button (click)="closeSetupModal()" class="text-gray-400 hover:text-gray-600 font-bold">&times;</button>
     </div>
 
-    <!-- Validation Error Alert -->
     <div *ngIf="formError" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded-lg text-xs mb-4">
       {{ formError }}
     </div>
 
     <form [formGroup]="structureForm" (ngSubmit)="saveStructure()" class="space-y-4">
 
-      <!-- Employment Type & EPF Eligibility -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-1">Employment Type *</label>
@@ -247,12 +716,11 @@
         <div class="pt-5">
           <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold text-gray-700">
             <input type="checkbox" formControlName="epfEtfEligible" class="w-4 h-4 text-blue-600 rounded">
-            Eligible for EPF & ETF
+            Eligible for EPF &amp; ETF
           </label>
         </div>
       </div>
 
-      <!-- Conditional Pay Rate & OT Rate -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div *ngIf="structureForm.get('employmentType')?.value === 'PERMANENT'">
           <label class="block text-sm font-semibold text-gray-700 mb-1">Basic Salary (LKR) *</label>
@@ -273,7 +741,6 @@
         </div>
       </div>
 
-      <!-- Annual Leave Quotas -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-1">Annual Casual Leave Quota</label>
@@ -288,7 +755,6 @@
         </div>
       </div>
 
-      <!-- Bank Details (Encrypted in Backend) -->
       <div class="border-t pt-4">
         <p class="text-xs font-bold text-gray-500 uppercase mb-3">Bank Account Details (Encrypted in DB)</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -312,7 +778,6 @@
         </div>
       </div>
 
-      <!-- Modal Buttons -->
       <div class="flex justify-end gap-3 pt-4 border-t">
         <button type="button" (click)="closeSetupModal()"
           class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold">
@@ -325,5 +790,294 @@
       </div>
 
     </form>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL 2: EMPLOYEE REQUEST SALARY ADVANCE                  -->
+<!-- ========================================================= -->
+<div *ngIf="showRequestAdvanceModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6">
+
+    <div class="flex justify-between items-center border-b pb-3 mb-4">
+      <h3 class="text-lg font-bold text-gray-800">Request Salary Advance</h3>
+      <button (click)="closeRequestAdvanceModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+    </div>
+
+    <div *ngIf="requestAdvanceError" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded-lg text-xs mb-4">
+      {{ requestAdvanceError }}
+    </div>
+
+    <!-- Live Available Limit Info -->
+    <div *ngIf="myAdvanceSummary" class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800 mb-4">
+      <div class="flex justify-between">
+        <span>Max Limit ({{ getMonthName(myAdvanceSummary.month) }} {{ myAdvanceSummary.year }}):</span>
+        <strong>LKR {{ myAdvanceSummary.maxMonthlyLimit | number:'1.2-2' }}</strong>
+      </div>
+      <div class="flex justify-between mt-1">
+        <span>Available to Request:</span>
+        <strong class="text-blue-900">LKR {{ myAdvanceSummary.remainingAvailable | number:'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <div *ngIf="myAdvanceSummary?.payrollLocked" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2.5 rounded-lg text-xs mb-4 font-medium">
+  Payroll for {{ getMonthName(myAdvanceSummary!.month) }} {{ myAdvanceSummary!.year }} is already processed ({{ myAdvanceSummary!.payrollStatus }}). Please select the next month for deduction.
+</div>
+
+    <form [formGroup]="requestAdvanceForm" (ngSubmit)="submitEmployeeAdvanceRequest()" class="space-y-4">
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Advance Amount (LKR) *</label>
+        <input type="number" formControlName="amount" min="1" step="0.01" placeholder="e.g. 5000"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Deduction Month *</label>
+          <select formControlName="deductionMonth" (change)="refreshMyModalSummary()"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option *ngFor="let m of months" [value]="m.value">{{ m.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Deduction Year *</label>
+          <input type="number" formControlName="deductionYear" (change)="refreshMyModalSummary()" min="2020" max="2100"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Reason *</label>
+        <textarea formControlName="reason" rows="3" placeholder="e.g. Medical emergency / family expense..."
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-3 border-t">
+        <button type="button" (click)="closeRequestAdvanceModal()"
+          class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold">
+          Cancel
+        </button>
+        <button type="submit" [disabled]="requestAdvanceForm.invalid || isSaving || myAdvanceSummary?.payrollLocked"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-semibold">
+          {{ isSaving ? 'Submitting...' : 'Submit Request' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL 3: OWNER DIRECT RECORD CASH ADVANCE                 -->
+<!-- ========================================================= -->
+<div *ngIf="showOwnerAdvanceModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+
+    <div class="flex justify-between items-center border-b pb-3 mb-4">
+      <h3 class="text-lg font-bold text-gray-800">Record Cash Advance</h3>
+      <button (click)="closeOwnerAdvanceModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+    </div>
+
+    <div *ngIf="ownerAdvanceError" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded-lg text-xs mb-4">
+      {{ ownerAdvanceError }}
+    </div>
+
+    <form [formGroup]="ownerAdvanceForm" (ngSubmit)="submitOwnerAdvance()" class="space-y-4">
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Employee *</label>
+        <select formControlName="userId" (change)="loadOwnerSelectedUserSummary()"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="" disabled>-- Select Employee --</option>
+          <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }} (&#64;{{ u.username }})</option>
+        </select>
+      </div>
+
+      <!-- Employee Limit Preview -->
+      <div *ngIf="ownerSelectedUserSummary"
+           [ngClass]="ownerSelectedUserSummary.salaryStructureConfigured ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-amber-50 border-amber-200 text-amber-800'"
+           class="border rounded-lg p-3 text-xs space-y-1">
+        <ng-container *ngIf="ownerSelectedUserSummary.salaryStructureConfigured; else noStructWarn">
+          <div class="flex justify-between">
+            <span>Monthly Max Cap:</span>
+            <strong>LKR {{ ownerSelectedUserSummary.maxMonthlyLimit | number:'1.2-2' }}</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Already Approved ({{ getMonthName(ownerSelectedUserSummary.month) }}):</span>
+            <strong>LKR {{ ownerSelectedUserSummary.approvedTotal | number:'1.2-2' }}</strong>
+          </div>
+          <div class="flex justify-between border-t border-blue-200 pt-1">
+            <span>Remaining Allowed:</span>
+            <strong>LKR {{ (ownerSelectedUserSummary.maxMonthlyLimit - ownerSelectedUserSummary.approvedTotal) | number:'1.2-2' }}</strong>
+          </div>
+        </ng-container>
+        <ng-template #noStructWarn>
+          Salary structure is not configured for this employee yet.
+        </ng-template>
+      </div>
+
+      <div *ngIf="ownerSelectedUserSummary?.payrollLocked" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2.5 rounded-lg text-xs font-medium">
+  Payroll for {{ getMonthName(ownerSelectedUserSummary!.month) }} {{ ownerSelectedUserSummary!.year }} is already processed ({{ ownerSelectedUserSummary!.payrollStatus }}). Select a future deduction month.
+</div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Amount (LKR) *</label>
+          <input type="number" formControlName="amount" min="1" step="0.01" placeholder="e.g. 5000"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Advance Date *</label>
+          <input type="date" formControlName="advanceDate"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Deduction Month *</label>
+          <select formControlName="deductionMonth" (change)="loadOwnerSelectedUserSummary()"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option *ngFor="let m of months" [value]="m.value">{{ m.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Deduction Year *</label>
+          <input type="number" formControlName="deductionYear" (change)="loadOwnerSelectedUserSummary()" min="2020" max="2100"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Reason *</label>
+        <textarea formControlName="reason" rows="2" placeholder="e.g. Cash advance issued at counter..."
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-3 border-t">
+        <button type="button" (click)="closeOwnerAdvanceModal()"
+          class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold">
+          Cancel
+        </button>
+        <button type="submit" [disabled]="ownerAdvanceForm.invalid || isSaving || ownerSelectedUserSummary?.payrollLocked"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-semibold">
+          {{ isSaving ? 'Saving...' : 'Save & Approve Advance' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL 4: OWNER REVIEW PENDING ADVANCE                     -->
+<!-- ========================================================= -->
+<div *ngIf="showReviewAdvanceModal && selectedAdvanceForReview" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
+
+    <div class="flex justify-between items-center border-b pb-3">
+      <h3 class="text-lg font-bold text-gray-800">
+        {{ reviewAdvanceAction === 'APPROVED' ? 'Approve Salary Advance' : 'Reject Salary Advance' }}
+      </h3>
+      <button (click)="closeReviewAdvanceModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+    </div>
+
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-1.5 text-sm">
+      <div class="flex justify-between">
+        <span class="text-gray-500">Employee:</span>
+        <span class="font-bold text-gray-800">{{ selectedAdvanceForReview.fullName }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-gray-500">Amount Requested:</span>
+        <span class="font-bold text-blue-700">LKR {{ selectedAdvanceForReview.amount | number:'1.2-2' }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-gray-500">Deduction Period:</span>
+        <span class="font-semibold text-gray-800">{{ getMonthName(selectedAdvanceForReview.deductionMonth) }} {{ selectedAdvanceForReview.deductionYear }}</span>
+      </div>
+      <div class="pt-1 border-t border-gray-200">
+        <span class="text-xs text-gray-500 block">Reason:</span>
+        <p class="text-xs text-gray-700 mt-0.5">{{ selectedAdvanceForReview.reason }}</p>
+      </div>
+    </div>
+
+    <!-- Employee Monthly Limit Check -->
+    <div *ngIf="reviewEmployeeSummary" class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800 space-y-1">
+      <p class="font-bold">Employee Advance Limit ({{ getMonthName(reviewEmployeeSummary.month) }} {{ reviewEmployeeSummary.year }}):</p>
+      <div class="flex justify-between">
+        <span>Max Monthly Cap:</span>
+        <strong>LKR {{ reviewEmployeeSummary.maxMonthlyLimit | number:'1.2-2' }}</strong>
+      </div>
+      <div class="flex justify-between">
+        <span>Already Approved This Month:</span>
+        <strong>LKR {{ reviewEmployeeSummary.approvedTotal | number:'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <div *ngIf="reviewAdvanceAction === 'APPROVED'" class="bg-green-50 border border-green-200 text-green-800 p-3 rounded-lg text-xs">
+      Approving this advance will automatically deduct <strong>LKR {{ selectedAdvanceForReview.amount | number:'1.2-2' }}</strong> from the employee's <strong>{{ getMonthName(selectedAdvanceForReview.deductionMonth) }} {{ selectedAdvanceForReview.deductionYear }}</strong> payroll.
+    </div>
+
+    <div class="flex justify-end gap-3 pt-2 border-t">
+      <button type="button" (click)="closeReviewAdvanceModal()"
+        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold">
+        Cancel
+      </button>
+      <button type="button" (click)="confirmAdvanceReview()" [disabled]="isReviewingAdvance || (reviewAdvanceAction === 'APPROVED' && reviewEmployeeSummary?.payrollLocked)"
+        [ngClass]="reviewAdvanceAction === 'APPROVED' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'"
+        class="px-4 py-2 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">
+        {{ isReviewingAdvance ? 'Processing...' : (reviewAdvanceAction === 'APPROVED' ? 'Confirm Approve' : 'Confirm Reject') }}
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL 5: EDIT PAYROLL ALLOWANCES (OWNER - DRAFT ONLY)     -->
+<!-- ========================================================= -->
+<div *ngIf="showAllowanceModal && selectedPayrollForEdit" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
+
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <h3 class="text-lg font-bold text-gray-800">Edit Monthly Allowances</h3>
+        <p class="text-xs text-gray-500">
+          {{ selectedPayrollForEdit.fullName }} &mdash; {{ getFullMonthName(selectedPayrollForEdit.payrollMonth) }} {{ selectedPayrollForEdit.payrollYear }}
+        </p>
+      </div>
+      <button (click)="closeAllowanceModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+    </div>
+
+    <div *ngIf="allowanceError" class="bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded-lg text-xs">
+      {{ allowanceError }}
+    </div>
+
+    <form [formGroup]="allowanceForm" (ngSubmit)="saveAllowances()" class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Repair Allowance (LKR)</label>
+        <input type="number" formControlName="repairAllowance" min="0" step="0.01"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-[11px] text-gray-400 mt-1">Bonus / repair commission for Hardware Technicians or staff</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Other Allowances (LKR)</label>
+        <input type="number" formControlName="otherAllowances" min="0" step="0.01"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-[11px] text-gray-400 mt-1">Transport, attendance bonus, or special allowances</p>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-3 border-t">
+        <button type="button" (click)="closeAllowanceModal()"
+          class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold">
+          Cancel
+        </button>
+        <button type="submit" [disabled]="allowanceForm.invalid || isSaving"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-semibold">
+          {{ isSaving ? 'Recalculating...' : 'Save & Recalculate' }}
+        </button>
+      </div>
+    </form>
+
   </div>
 </div>
