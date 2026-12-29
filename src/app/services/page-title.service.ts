@@ -5,7 +5,7 @@ import { BehaviorSubject } from 'rxjs';
   providedIn: 'root'
 })
 export class PageTitleService {
-  // Default title eka 'Dashboard' widihata set karanawa
+  // Set the default page title to 'Dashboard'
   public title = new BehaviorSubject<string>('Dashboard');
   
   constructor() { }

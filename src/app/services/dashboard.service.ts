@@ -74,6 +74,30 @@ export interface EmployeeDashboardDto {
   myRecentAdvances: SalaryAdvanceDto[];
 }
 
+export interface OvertimeFatigueAlertDto {
+  userId: number;
+  fullName: string;
+  username: string;
+  designation: string;
+  fatigueScore: number;
+  riskLevel: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  consecutiveOvertimeDays: number;
+  consecutiveWorkDays: number;
+  lateShiftCount: number;
+  overtimeHoursLast14Days: number;
+  teamAverageOvertime: number;
+  detectedPatterns: string[];
+  suggestedReliefStaff: string | null;
+  recommendation: string;
+}
+
+export interface AiWellbeingAdviceDto {
+  source: 'GEMINI_AI' | 'BUILT_IN_AI' | string;
+  flaggedStaffCount: number;
+  teamAverageOtHours: number;
+  advice: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -89,5 +113,15 @@ export class DashboardService {
 
   getEmployeeDashboard(): Observable<EmployeeDashboardDto> {
     return this.http.get<EmployeeDashboardDto>(`${this.apiUrl}/employee`);
+  }
+
+  getOvertimePatterns(onlyFlagged: boolean = false): Observable<OvertimeFatigueAlertDto[]> {
+    return this.http.get<OvertimeFatigueAlertDto[]>(
+      `http://localhost:8080/api/v1/ai/overtime-patterns?onlyFlagged=${onlyFlagged}`
+    );
+  }
+
+  generateAiWellbeingAdvice(): Observable<AiWellbeingAdviceDto> {
+    return this.http.post<AiWellbeingAdviceDto>('http://localhost:8080/api/v1/ai/wellbeing-advice', {});
   }
 }

@@ -70,7 +70,7 @@ export class ShellComponent {
     return this.auth.isOwner() ? 'Owner' : 'Employee';
   }
 
-  // 3. Dynamic Avatar Initials (උදා: Kamal Perera -> KP, Admin -> AD)
+  // 3. Dynamic Avatar Initials (e.g., Kamal Perera -> KP, Admin -> AD)
   get initials(): string {
     const name = this.displayName.trim();
     if (!name || name === 'User') return 'U';
@@ -81,7 +81,7 @@ export class ShellComponent {
     return name.slice(0, 2).toUpperCase();
   }
 
-  // HTML එකේ function එකක් විදියට කතා කළත් වැඩ කරන්න:
+  // Helper method so it can also be called as a function from the template
   getDisplayName(): string {
     return this.displayName;
   }
