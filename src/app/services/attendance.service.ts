@@ -11,10 +11,24 @@ export interface AttendanceDto {
   date: string;
   checkInTime: string | null;
   checkOutTime: string | null;
+  checkInLatitude?: number | null;
+  checkInLongitude?: number | null;
+  checkOutLatitude?: number | null;
+  checkOutLongitude?: number | null;
   workingHours: number;
   overtimeHours: number;
-  status: 'ON_TIME' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'ON_LEAVE' | string;
+  status: 'ON_TIME' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'ON_LEAVE' | 'HOLIDAY' | string;
   locationValid: boolean;
+}
+
+export interface ShopHolidayRequestDto {
+  startDate: string;
+  endDate: string;
+}
+
+export interface AttendancePunchRequestDto {
+  latitude: number;
+  longitude: number;
 }
 
 export interface ManualAttendanceRequestDto {
@@ -25,21 +39,40 @@ export interface ManualAttendanceRequestDto {
   status?: string;
 }
 
+export interface ShopLocationDto {
+  id: number;
+  shopName: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  updatedAt: string;
+}
+
+export interface ShopLocationRequestDto {
+  shopName: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AttendanceService {
 
-  private apiUrl = 'http://localhost:8080/api/v1/attendance';
+  private readonly apiUrl = 'http://localhost:8080/api/v1/attendance';
+  private readonly shopLocationUrl = 'http://localhost:8080/api/v1/shop-location';
 
   constructor(private http: HttpClient) { }
 
-  checkIn(): Observable<AttendanceDto> {
-    return this.http.post<AttendanceDto>(`${this.apiUrl}/check-in`, {});
+  // --- Attendance ---
+
+  checkIn(coords: AttendancePunchRequestDto): Observable<AttendanceDto> {
+    return this.http.post<AttendanceDto>(`${this.apiUrl}/check-in`, coords);
   }
 
-  checkOut(): Observable<AttendanceDto> {
-    return this.http.post<AttendanceDto>(`${this.apiUrl}/check-out`, {});
+  checkOut(coords: AttendancePunchRequestDto): Observable<AttendanceDto> {
+    return this.http.post<AttendanceDto>(`${this.apiUrl}/check-out`, coords);
   }
 
   getTodayAttendance(): Observable<AttendanceDto | null> {
@@ -64,4 +97,20 @@ export class AttendanceService {
   manualMark(payload: ManualAttendanceRequestDto): Observable<AttendanceDto> {
     return this.http.post<AttendanceDto>(`${this.apiUrl}/manual`, payload);
   }
+
+  // --- Shop Geo-Fence Location ---
+
+  getShopLocation(): Observable<ShopLocationDto | null> {
+    return this.http.get<ShopLocationDto | null>(this.shopLocationUrl);
+  }
+
+  saveShopLocation(payload: ShopLocationRequestDto): Observable<ShopLocationDto> {
+    return this.http.put<ShopLocationDto>(this.shopLocationUrl, payload);
+  }
+
+    markShopHoliday(payload: ShopHolidayRequestDto): Observable<{ message: string; markedRecords: number }> {
+    return this.http.post<{ message: string; markedRecords: number }>(`${this.apiUrl}/shop-holiday`, payload);
+  }
+
+  
 }

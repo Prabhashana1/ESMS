@@ -1,10 +1,11 @@
 <div class="space-y-6">
 
   <!-- Header Banner & Live Clock -->
-  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div
+    class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
       <h2 class="text-2xl font-bold text-slate-800">Attendance Management</h2>
-      <p class="text-sm text-slate-500 mt-1">Mark daily check-in / check-out and review work hours.</p>
+      <p class="text-sm text-slate-500 mt-1">GPS-verified daily check-in / check-out and work hour tracking.</p>
     </div>
 
     <!-- Live Digital Clock Badge -->
@@ -22,91 +23,104 @@
   </div>
 
   <!-- Alerts -->
-  <div *ngIf="successMessage" class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-      <span class="text-sm font-medium">{{ successMessage }}</span>
-    </div>
-    <button (click)="clearMessages()" class="text-emerald-500 hover:text-emerald-700 font-bold">&times;</button>
+  <div *ngIf="successMessage"
+    class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+    <span class="text-sm font-medium">{{ successMessage }}</span>
+    <button (click)="clearMessages()" class="text-emerald-500 hover:text-emerald-700 font-bold ml-4">&times;</button>
   </div>
 
-  <div *ngIf="errorMessage" class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-      <span class="text-sm font-medium">{{ errorMessage }}</span>
-    </div>
-    <button (click)="clearMessages()" class="text-rose-500 hover:text-rose-700 font-bold">&times;</button>
+  <div *ngIf="errorMessage"
+    class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between">
+    <span class="text-sm font-medium">{{ errorMessage }}</span>
+    <button (click)="clearMessages()" class="text-rose-500 hover:text-rose-700 font-bold ml-4">&times;</button>
   </div>
 
   <!-- Navigation Tabs (Only for OWNER) -->
-  <div *ngIf="authService.isOwner()" class="flex border-b border-slate-200 gap-2">
-    <button (click)="activeTab = 'my'" 
-            [ngClass]="activeTab === 'my' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
-            class="px-5 py-3 border-b-2 text-sm transition-colors flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+  <div *ngIf="authService.isOwner()" class="flex flex-wrap border-b border-slate-200 gap-2">
+    <button (click)="activeTab = 'my'"
+      [ngClass]="activeTab === 'my' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+      class="px-5 py-3 border-b-2 text-sm transition-colors">
       My Attendance
     </button>
-    <button (click)="activeTab = 'daily'" 
-            [ngClass]="activeTab === 'daily' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
-            class="px-5 py-3 border-b-2 text-sm transition-colors flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
-      Daily Attendance Sheet (All Employees)
+    <button (click)="activeTab = 'daily'"
+      [ngClass]="activeTab === 'daily' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+      class="px-5 py-3 border-b-2 text-sm transition-colors">
+      Daily Attendance Sheet
+    </button>
+    <button (click)="activeTab = 'monthly'; loadEmployeeMonthlyHistory()"
+      [ngClass]="activeTab === 'monthly' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+      class="px-5 py-3 border-b-2 text-sm transition-colors">
+      Employee Monthly Sheet
+    </button>
+    <button (click)="activeTab = 'location'"
+      [ngClass]="activeTab === 'location' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+      class="px-5 py-3 border-b-2 text-sm transition-colors flex items-center gap-1.5">
+      Shop Location (Geo-Fence)
+      <span *ngIf="!shopLocation"
+        class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700">Setup Needed</span>
     </button>
   </div>
 
-  <!-- TAB 1: MY ATTENDANCE (Visible to Everyone) -->
+  <!-- ========================================================= -->
+  <!-- TAB 1: MY ATTENDANCE (Visible to Everyone)                -->
+  <!-- ========================================================= -->
   <div *ngIf="activeTab === 'my'" class="space-y-6">
 
     <!-- Today's Punch Card -->
-    <div class="bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 rounded-2xl shadow-md p-6 text-white">
+    <div
+      class="bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 rounded-2xl shadow-md p-6 text-white space-y-4">
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <span class="text-xs uppercase tracking-widest font-bold bg-white/20 px-3 py-1 rounded-full">Today's Punch Status</span>
+          <span class="text-xs uppercase tracking-widest font-bold bg-white/20 px-3 py-1 rounded-full">Today's GPS Punch
+            Status</span>
           <h3 class="text-2xl font-bold mt-2">Ready to mark your attendance?</h3>
-          <p class="text-indigo-100 text-sm mt-1">Official work starts at 08:30 AM. Check-in before 08:45 AM to avoid late mark.</p>
+          <p class="text-indigo-100 text-sm mt-1">Official work starts at 08:30 AM (Grace period until 08:45 AM). You
+            must be within the shop GPS boundary to punch.</p>
         </div>
 
         <!-- Punch Buttons & Badges -->
         <div class="flex flex-wrap items-center gap-4">
-          
+
           <!-- Not Checked In Yet -->
           <div *ngIf="!todayAttendance?.checkInTime">
-            <button (click)="onCheckIn()" [disabled]="isActionLoading"
-                    class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
-              <span>{{ isActionLoading ? 'Marking...' : 'Punch Check-In' }}</span>
+            <button (click)="onCheckIn()" [disabled]="isActionLoading || !shopLocation"
+              class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
+              <span>{{ isActionLoading ? 'Verifying GPS...' : 'Punch Check-In' }}</span>
             </button>
           </div>
 
           <!-- Checked In, Can Check Out -->
-          <div *ngIf="todayAttendance?.checkInTime && !todayAttendance?.checkOutTime" class="flex items-center gap-4">
+          <div *ngIf="todayAttendance?.checkInTime && !todayAttendance?.checkOutTime"
+            class="flex flex-wrap items-center gap-4">
             <div class="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl text-center">
               <span class="text-xs text-indigo-200 block">Check-in at</span>
               <span class="text-lg font-bold font-mono">{{ todayAttendance?.checkInTime }}</span>
               <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full"
-                    [ngClass]="todayAttendance?.status === 'ON_TIME' ? 'bg-emerald-400 text-slate-900' : 'bg-amber-400 text-slate-900'">
+                [ngClass]="todayAttendance?.status === 'ON_TIME' ? 'bg-emerald-400 text-slate-900' : 'bg-amber-400 text-slate-900'">
                 {{ todayAttendance?.status }}
               </span>
             </div>
 
-            <button (click)="onCheckOut()" [disabled]="isActionLoading"
-                    class="px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-              <span>{{ isActionLoading ? 'Marking...' : 'Punch Check-Out' }}</span>
+            <button (click)="onCheckOut()" [disabled]="isActionLoading || !shopLocation"
+              class="px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
+              <span>{{ isActionLoading ? 'Verifying GPS...' : 'Punch Check-Out' }}</span>
             </button>
           </div>
 
-          <!-- Both Checked In and Checked Out Completed -->
-          <div *ngIf="todayAttendance?.checkInTime && todayAttendance?.checkOutTime" class="flex flex-wrap items-center gap-3">
+          <!-- Both Completed -->
+          <div *ngIf="todayAttendance?.checkInTime && todayAttendance?.checkOutTime"
+            class="flex flex-wrap items-center gap-3">
             <div class="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl">
               <span class="text-xs text-indigo-200 block">In / Out</span>
-              <span class="text-sm font-bold font-mono">{{ todayAttendance?.checkInTime }} - {{ todayAttendance?.checkOutTime }}</span>
+              <span class="text-sm font-bold font-mono">{{ todayAttendance?.checkInTime }} - {{
+                todayAttendance?.checkOutTime }}</span>
             </div>
             <div class="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl text-center">
               <span class="text-xs text-indigo-200 block">Worked</span>
               <span class="text-lg font-bold">{{ todayAttendance?.workingHours }} hrs</span>
             </div>
-            <div *ngIf="(todayAttendance?.overtimeHours || 0) > 0" class="bg-amber-400 text-slate-900 px-4 py-2 rounded-xl font-bold text-center">
+            <div *ngIf="(todayAttendance?.overtimeHours || 0) > 0"
+              class="bg-amber-400 text-slate-900 px-4 py-2 rounded-xl font-bold text-center">
               <span class="text-xs block">Overtime</span>
               <span>+{{ todayAttendance?.overtimeHours }} hrs</span>
             </div>
@@ -114,8 +128,40 @@
               Completed
             </span>
           </div>
-
         </div>
+      </div>
+
+      <!-- Live GPS Geo-Fence Status Strip -->
+      <div
+        class="pt-3 border-t border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div *ngIf="!shopLocation" class="text-amber-200 font-semibold">
+          &#9888; Shop GPS location has not been configured by the Owner yet.
+        </div>
+
+        <div *ngIf="shopLocation" class="flex flex-wrap items-center gap-3">
+          <span class="bg-white/15 px-2.5 py-1 rounded-full font-semibold">
+            Shop: {{ shopLocation.shopName }} (Allowed Radius: {{ shopLocation.radiusMeters }}m)
+          </span>
+
+          <span *ngIf="isDetectingGps" class="text-indigo-100">Detecting your GPS location...</span>
+
+          <span *ngIf="!isDetectingGps && distanceFromShopMeters !== null"
+            [ngClass]="isWithinAllowedRadius ? 'bg-emerald-400 text-slate-900' : 'bg-rose-500 text-white'"
+            class="px-2.5 py-1 rounded-full font-bold">
+            {{ isWithinAllowedRadius
+            ? ('Inside Shop Boundary (' + distanceFromShopMeters + 'm away)')
+            : ('Outside Boundary (' + distanceFromShopMeters + 'm away)') }}
+          </span>
+
+          <span *ngIf="!isDetectingGps && gpsError" class="text-amber-200 font-medium">
+            &#9888; {{ gpsError }}
+          </span>
+        </div>
+
+        <button *ngIf="shopLocation" (click)="refreshMyGpsPreview()" [disabled]="isDetectingGps"
+          class="px-3 py-1 bg-white/15 hover:bg-white/25 rounded-lg font-semibold transition self-start sm:self-auto">
+          {{ isDetectingGps ? 'Checking...' : 'Refresh GPS' }}
+        </button>
       </div>
     </div>
 
@@ -124,21 +170,19 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 class="text-lg font-bold text-slate-800">My Monthly Attendance History</h3>
-          <p class="text-xs text-slate-500">View your attendance, working hours and overtime for the selected month.</p>
+          <p class="text-xs text-slate-500">View your attendance, working hours, overtime and GPS verification.</p>
         </div>
 
-        <!-- Filter Controls -->
         <div class="flex items-center gap-2">
           <select [(ngModel)]="selectedMonth" (change)="loadMyHistory()"
-                  class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
             <option *ngFor="let m of months" [value]="m.value">{{ m.name }}</option>
           </select>
           <input type="number" [(ngModel)]="selectedYear" (change)="loadMyHistory()" min="2020" max="2030"
-                 class="w-24 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+            class="w-24 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
         </div>
       </div>
 
-      <!-- History Table -->
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm text-slate-600">
           <thead class="bg-slate-50 text-slate-700 uppercase font-semibold text-xs border-y border-slate-200">
@@ -148,6 +192,7 @@
               <th class="py-3 px-4">Check Out</th>
               <th class="py-3 px-4">Work Hours</th>
               <th class="py-3 px-4">OT Hours</th>
+              <th class="py-3 px-4">GPS</th>
               <th class="py-3 px-4">Status</th>
             </tr>
           </thead>
@@ -155,11 +200,28 @@
             <tr *ngFor="let record of myHistory" class="hover:bg-slate-50 transition-colors">
               <td class="py-3 px-4 font-semibold text-slate-800">{{ record.date }}</td>
               <td class="py-3 px-4 font-mono">{{ record.checkInTime || '-' }}</td>
-              <td class="py-3 px-4 font-mono">{{ record.checkOutTime || '-' }}</td>
+              <td class="py-3 px-4 font-mono">
+                <span *ngIf="record.checkOutTime">{{ record.checkOutTime }}</span>
+                <span *ngIf="isMissingCheckOut(record)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-bold rounded bg-rose-100 text-rose-700 border border-rose-300">
+                  Missing Out
+                </span>
+                <span *ngIf="isWorkingNow(record)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">
+                  Working...
+                </span>
+                <span *ngIf="!record.checkOutTime && !isMissingCheckOut(record) && !isWorkingNow(record)">-</span>
+              </td>
               <td class="py-3 px-4 font-medium">{{ record.workingHours }} hrs</td>
               <td class="py-3 px-4">
-                <span *ngIf="record.overtimeHours > 0" class="text-amber-600 font-semibold">+{{ record.overtimeHours }} hrs</span>
+                <span *ngIf="record.overtimeHours > 0" class="text-amber-600 font-semibold">+{{ record.overtimeHours }}
+                  hrs</span>
                 <span *ngIf="record.overtimeHours === 0" class="text-slate-400">0.0</span>
+              </td>
+              <td class="py-3 px-4">
+                <span *ngIf="record.locationValid"
+                  class="px-2 py-0.5 text-[11px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>
+                <span *ngIf="!record.locationValid" class="text-xs text-slate-400">-</span>
               </td>
               <td class="py-3 px-4">
                 <span [ngClass]="{
@@ -167,14 +229,15 @@
                   'bg-amber-50 text-amber-700 border-amber-200': record.status === 'LATE',
                   'bg-purple-50 text-purple-700 border-purple-200': record.status === 'HALF_DAY',
                   'bg-rose-50 text-rose-700 border-rose-200': record.status === 'ABSENT',
-                  'bg-blue-50 text-blue-700 border-blue-200': record.status === 'ON_LEAVE'
+                  'bg-blue-50 text-blue-700 border-blue-200': record.status === 'ON_LEAVE',
+                  'bg-teal-50 text-teal-700 border-teal-200': record.status === 'HOLIDAY'
                 }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
                   {{ record.status }}
                 </span>
               </td>
             </tr>
             <tr *ngIf="myHistory.length === 0">
-              <td colspan="6" class="text-center py-8 text-slate-400">No attendance records found for this period.</td>
+              <td colspan="7" class="text-center py-8 text-slate-400">No attendance records found for this period.</td>
             </tr>
           </tbody>
         </table>
@@ -183,25 +246,31 @@
 
   </div>
 
-  <!-- TAB 2: OWNER DAILY ATTENDANCE SHEET -->
+  <!-- ========================================================= -->
+  <!-- TAB 2: OWNER DAILY ATTENDANCE SHEET                       -->
+  <!-- ========================================================= -->
   <div *ngIf="activeTab === 'daily' && authService.isOwner()" class="space-y-6">
 
-    <!-- Top Action & Date Bar -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div
+      class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <label class="text-sm font-semibold text-slate-700">Select Date:</label>
         <input type="date" [value]="selectedDailyDate" (change)="onDailyDateChange($event)"
-               class="px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800" />
+          class="px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800" />
       </div>
 
-      <button (click)="openManualModal()"
-              class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg shadow-sm transition flex items-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-        + Manual Attendance Entry
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button (click)="openHolidayModal()"
+          class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm rounded-lg shadow-sm transition">
+          + Mark Shop Holiday
+        </button>
+        <button (click)="openManualModal()"
+          class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg shadow-sm transition">
+          + Manual Attendance Entry
+        </button>
+      </div>
     </div>
 
-    <!-- Quick Stats Cards for the Selected Date -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Present</span>
@@ -221,7 +290,13 @@
       </div>
     </div>
 
-    <!-- Daily Records Table -->
+    <div *ngIf="dailyMissingCheckOutCount > 0"
+      class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium">
+      &#9888; <strong>{{ dailyMissingCheckOutCount }} employee(s)</strong> checked in on this date but did not punch
+      check-out. Click <strong>Edit</strong> to enter the actual check-out time or mark as Half-Day before running
+      payroll.
+    </div>
+
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
         <h4 class="font-bold text-slate-800">Attendance Sheet for {{ selectedDailyDate }}</h4>
@@ -238,7 +313,9 @@
               <th class="py-3 px-4">Check Out</th>
               <th class="py-3 px-4">Work Hours</th>
               <th class="py-3 px-4">OT Hours</th>
+              <th class="py-3 px-4">GPS</th>
               <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-center">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -249,11 +326,28 @@
               </td>
               <td class="py-3 px-4 text-xs font-semibold text-slate-600">{{ item.designation }}</td>
               <td class="py-3 px-4 font-mono">{{ item.checkInTime || '-' }}</td>
-              <td class="py-3 px-4 font-mono">{{ item.checkOutTime || '-' }}</td>
+              <td class="py-3 px-4 font-mono">
+                <span *ngIf="item.checkOutTime">{{ item.checkOutTime }}</span>
+                <span *ngIf="isMissingCheckOut(item)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-bold rounded bg-rose-100 text-rose-700 border border-rose-300">
+                  Missing Out
+                </span>
+                <span *ngIf="isWorkingNow(item)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">
+                  Working...
+                </span>
+                <span *ngIf="!item.checkOutTime && !isMissingCheckOut(item) && !isWorkingNow(item)">-</span>
+              </td>
               <td class="py-3 px-4 font-medium">{{ item.workingHours }} hrs</td>
               <td class="py-3 px-4">
-                <span *ngIf="item.overtimeHours > 0" class="text-amber-600 font-semibold">+{{ item.overtimeHours }} hrs</span>
+                <span *ngIf="item.overtimeHours > 0" class="text-amber-600 font-semibold">+{{ item.overtimeHours }}
+                  hrs</span>
                 <span *ngIf="item.overtimeHours === 0" class="text-slate-400">0.0</span>
+              </td>
+              <td class="py-3 px-4">
+                <span *ngIf="item.locationValid"
+                  class="px-2 py-0.5 text-[11px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>
+                <span *ngIf="!item.locationValid" class="text-xs text-slate-400">-</span>
               </td>
               <td class="py-3 px-4">
                 <span [ngClass]="{
@@ -261,14 +355,27 @@
                   'bg-amber-50 text-amber-700 border-amber-200': item.status === 'LATE',
                   'bg-purple-50 text-purple-700 border-purple-200': item.status === 'HALF_DAY',
                   'bg-rose-50 text-rose-700 border-rose-200': item.status === 'ABSENT',
-                  'bg-blue-50 text-blue-700 border-blue-200': item.status === 'ON_LEAVE'
+                  'bg-blue-50 text-blue-700 border-blue-200': item.status === 'ON_LEAVE',
+                  'bg-teal-50 text-teal-700 border-teal-200': item.status === 'HOLIDAY'
                 }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
                   {{ item.status }}
                 </span>
               </td>
+              <td class="py-3 px-4 text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button (click)="viewEmployeeMonthly(item.userId)"
+                    class="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded text-xs font-semibold transition">
+                    Monthly
+                  </button>
+                  <button (click)="openEditRecordModal(item)"
+                    class="px-2.5 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded text-xs font-semibold transition">
+                    Edit
+                  </button>
+                </div>
+              </td>
             </tr>
             <tr *ngIf="dailyAttendances.length === 0">
-              <td colspan="7" class="text-center py-8 text-slate-400">No attendance marked for this date.</td>
+              <td colspan="9" class="text-center py-8 text-slate-400">No attendance marked for this date.</td>
             </tr>
           </tbody>
         </table>
@@ -277,71 +384,391 @@
 
   </div>
 
-  <!-- MANUAL ATTENDANCE MODAL (OWNER ONLY) -->
-  <div *ngIf="showManualModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-      
-      <!-- Modal Header -->
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-800 text-lg">Manual Attendance Entry</h3>
-        <button (click)="closeManualModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+  <!-- ========================================================= -->
+  <!-- TAB 3: OWNER EMPLOYEE MONTHLY ATTENDANCE SHEET            -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'monthly' && authService.isOwner()" class="space-y-6">
+
+    <!-- Filter Controls Bar -->
+    <div
+      class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Select Employee</label>
+          <select [(ngModel)]="selectedMonthlyUserId" (ngModelChange)="loadEmployeeMonthlyHistory()"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500">
+            <option [ngValue]="null" disabled>-- Select Employee --</option>
+            <option *ngFor="let u of allUsers" [ngValue]="u.id">
+              {{ u.fullName }} (&#64;{{ u.username }}){{ !u.isActive ? ' [Inactive]' : '' }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Month</label>
+          <select [(ngModel)]="selectedMonthlyMonth" (ngModelChange)="loadEmployeeMonthlyHistory()"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500">
+            <option *ngFor="let m of months" [ngValue]="m.value">{{ m.name }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Year</label>
+          <input type="number" [(ngModel)]="selectedMonthlyYear" (ngModelChange)="loadEmployeeMonthlyHistory()"
+            min="2020" max="2030"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500" />
+        </div>
       </div>
 
-      <!-- Modal Body -->
-      <form [formGroup]="manualForm" (ngSubmit)="submitManualMark()" class="p-6 space-y-4">
+      <button (click)="openManualModal(selectedMonthlyUserId)" [disabled]="!selectedMonthlyUser?.isActive"
+        class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-lg shadow-sm transition whitespace-nowrap">
+        + Mark / Edit Attendance
+      </button>
+    </div>
 
-        <!-- Select Employee -->
+    <!-- Monthly Summary KPI Cards -->
+    <div *ngIf="selectedMonthlyUser" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+        <span class="text-xs text-emerald-600 uppercase font-bold tracking-wider">Present Days</span>
+        <p class="text-2xl font-black text-emerald-700 mt-1">{{ monthlyEffectivePresentDays }}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Late: {{ monthlyLateCount }} &bull; Half-Day: {{
+          monthlyHalfDayCount }}</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+        <span class="text-xs text-blue-600 uppercase font-bold tracking-wider">Leave / Holiday / Absent</span>
+        <p class="text-2xl font-black text-slate-800 mt-1">{{ monthlyOnLeaveCount + monthlyHolidayCount +
+          monthlyAbsentCount }}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">
+          Leave: {{ monthlyOnLeaveCount }} &bull; Holiday: {{ monthlyHolidayCount }} &bull; Absent: {{
+          monthlyAbsentCount }}
+        </p>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase font-bold tracking-wider">Total Hours</span>
+        <p class="text-2xl font-black text-indigo-700 mt-1">{{ monthlyTotalWorkHours }} h</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Total logged work hours</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm">
+        <span class="text-xs text-amber-600 uppercase font-bold tracking-wider">Total Overtime</span>
+        <p class="text-2xl font-black text-amber-600 mt-1">+{{ monthlyTotalOtHours }} h</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Hours above 8h/day</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase font-bold tracking-wider">GPS Verified</span>
+        <p class="text-2xl font-black text-emerald-600 mt-1">{{ monthlyGpsVerifiedCount }}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Out of {{ employeeMonthlyHistory.length }} record(s)</p>
+      </div>
+    </div>
+
+    <!-- Employee Monthly Attendance Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Employee</label>
-          <select formControlName="userId" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-            <option value="" disabled>-- Select Employee --</option>
-            <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }} (&#64;{{ u.username }})</option>
-          </select>
+          <h4 class="font-bold text-slate-800">
+            {{ selectedMonthlyUser ? selectedMonthlyUser.fullName : 'Employee' }} &mdash; {{ selectedMonthlyMonthName }}
+            {{ selectedMonthlyYear }}
+          </h4>
+          <p *ngIf="selectedMonthlyUser" class="text-xs text-slate-500">
+            {{ selectedMonthlyUser.designation }} (&#64;{{ selectedMonthlyUser.username }})
+          </p>
+        </div>
+        <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full self-start sm:self-auto">
+          {{ employeeMonthlyHistory.length }} day record(s)
+        </span>
+      </div>
+
+      <div *ngIf="isLoadingMonthly" class="p-10 text-center text-slate-400 text-sm">
+        Loading monthly attendance sheet...
+      </div>
+
+      <div *ngIf="monthlyMissingCheckOutCount > 0"
+        class="m-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium">
+        &#9888; This employee has <strong>{{ monthlyMissingCheckOutCount }} missing check-out(s)</strong> in {{
+        selectedMonthlyMonthName }} {{ selectedMonthlyYear }}. Please click <strong>Edit</strong> to resolve them before
+        generating monthly payroll.
+      </div>
+
+      <div *ngIf="!isLoadingMonthly" class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-slate-700 uppercase font-semibold text-xs border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Check In</th>
+              <th class="py-3 px-4">Check Out</th>
+              <th class="py-3 px-4">Work Hours</th>
+              <th class="py-3 px-4">OT Hours</th>
+              <th class="py-3 px-4">GPS</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let rec of employeeMonthlyHistory" class="hover:bg-slate-50 transition-colors">
+              <td class="py-3 px-4">
+                <span class="font-semibold text-slate-800">{{ rec.date | date:'dd MMM yyyy' }}</span>
+                <span class="ml-1.5 text-xs text-slate-400">({{ rec.date | date:'EEE' }})</span>
+              </td>
+              <td class="py-3 px-4 font-mono">{{ rec.checkInTime || '-' }}</td>
+              <td class="py-3 px-4 font-mono">
+                <span *ngIf="rec.checkOutTime">{{ rec.checkOutTime }}</span>
+                <span *ngIf="isMissingCheckOut(rec)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-bold rounded bg-rose-100 text-rose-700 border border-rose-300">
+                  Missing Out
+                </span>
+                <span *ngIf="isWorkingNow(rec)"
+                  class="px-2 py-0.5 text-[11px] font-sans font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">
+                  Working...
+                </span>
+                <span *ngIf="!rec.checkOutTime && !isMissingCheckOut(rec) && !isWorkingNow(rec)">-</span>
+              </td>
+              <td class="py-3 px-4 font-medium">{{ rec.workingHours }} hrs</td>
+              <td class="py-3 px-4">
+                <span *ngIf="rec.overtimeHours > 0" class="text-amber-600 font-semibold">+{{ rec.overtimeHours }}
+                  hrs</span>
+                <span *ngIf="rec.overtimeHours === 0" class="text-slate-400">0.0</span>
+              </td>
+              <td class="py-3 px-4">
+                <span *ngIf="rec.locationValid"
+                  class="px-2 py-0.5 text-[11px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>
+                <span *ngIf="!rec.locationValid" class="text-xs text-slate-400">-</span>
+              </td>
+              <td class="py-3 px-4">
+                <span [ngClass]="{
+                  'bg-emerald-50 text-emerald-700 border-emerald-200': rec.status === 'ON_TIME',
+                  'bg-amber-50 text-amber-700 border-amber-200': rec.status === 'LATE',
+                  'bg-purple-50 text-purple-700 border-purple-200': rec.status === 'HALF_DAY',
+                  'bg-rose-50 text-rose-700 border-rose-200': rec.status === 'ABSENT',
+                  'bg-blue-50 text-blue-700 border-blue-200': rec.status === 'ON_LEAVE',
+                  'bg-teal-50 text-teal-700 border-teal-200': rec.status === 'HOLIDAY'
+                }" class="px-2.5 py-1 text-xs font-semibold rounded-full border">
+                  {{ rec.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <button (click)="openEditRecordModal(rec)" [disabled]="!selectedMonthlyUser?.isActive"
+                  class="px-3 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 border border-indigo-200 rounded text-xs font-semibold transition">
+                  Edit
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="employeeMonthlyHistory.length === 0">
+              <td colspan="8" class="text-center py-10 text-slate-400">
+                No attendance records found for {{ selectedMonthlyUser?.fullName || 'this employee' }} in {{
+                selectedMonthlyMonthName }} {{ selectedMonthlyYear }}.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 4: OWNER SHOP LOCATION (GEO-FENCE SETTINGS)           -->
+  <!-- ========================================================= -->
+  <div *ngIf="activeTab === 'location' && authService.isOwner()" class="max-w-2xl">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Shop Geo-Fence Location Settings</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Employees must be inside this GPS radius to Check-In or Check-Out.
+          </p>
         </div>
 
-        <!-- Date -->
+        <button type="button" (click)="useMyCurrentLocationForShop()" [disabled]="isDetectingGps"
+          class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-xs font-bold rounded-lg shadow-sm transition self-start sm:self-auto">
+          {{ isDetectingGps ? 'Detecting GPS...' : 'Use My Current GPS Location' }}
+        </button>
+      </div>
+
+      <!-- Current Saved Status -->
+      <div *ngIf="shopLocation"
+        class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Date</label>
-          <input type="date" formControlName="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+          <p class="font-bold">Active Shop Boundary: {{ shopLocation.shopName }}</p>
+          <p class="font-mono mt-0.5">Lat: {{ shopLocation.latitude }} | Lng: {{ shopLocation.longitude }} | Radius: {{
+            shopLocation.radiusMeters }}m</p>
+        </div>
+        <a [href]="'https://www.google.com/maps?q=' + shopLocation.latitude + ',' + shopLocation.longitude"
+          target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 bg-white text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg font-bold whitespace-nowrap self-start sm:self-auto">
+          View on Google Maps &rarr;
+        </a>
+      </div>
+
+      <form [formGroup]="locationForm" (ngSubmit)="saveShopLocation()" class="space-y-4">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Shop Name *</label>
+          <input type="text" formControlName="shopName" placeholder="e.g. Mega Supply (PVT) LTD"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <!-- Status -->
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Attendance Status</label>
-          <select formControlName="status" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-            <option value="ON_TIME">ON_TIME (Present)</option>
-            <option value="LATE">LATE</option>
-            <option value="HALF_DAY">HALF_DAY</option>
-            <option value="ABSENT">ABSENT</option>
-            <option value="ON_LEAVE">ON_LEAVE</option>
-          </select>
-        </div>
-
-        <!-- Check-in & Check-out times (Hidden/Disabled if Absent or On Leave) -->
-        <div *ngIf="manualForm.get('status')?.value !== 'ABSENT' && manualForm.get('status')?.value !== 'ON_LEAVE'" class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Check In Time</label>
-            <input type="time" formControlName="checkInTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Latitude *</label>
+            <input type="number" formControlName="latitude" step="0.000001" placeholder="e.g. 7.290572"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Check Out Time</label>
-            <input type="time" formControlName="checkOutTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Longitude *</label>
+            <input type="number" formControlName="longitude" step="0.000001" placeholder="e.g. 80.633728"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
 
-        <!-- Actions -->
-        <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
-          <button type="button" (click)="closeManualModal()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">
-            Cancel
-          </button>
-          <button type="submit" [disabled]="manualForm.invalid || isSavingManual"
-                  class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50 flex items-center gap-2">
-            <span>{{ isSavingManual ? 'Saving...' : 'Save Attendance' }}</span>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Allowed Boundary Radius
+            (Meters) *</label>
+          <input type="number" formControlName="radiusMeters" min="10" max="5000" step="10"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+
+          <!-- Quick Radius Presets -->
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="text-xs text-slate-400">Quick select:</span>
+            <button type="button" *ngFor="let r of radiusPresets" (click)="setRadiusPreset(r)"
+              [ngClass]="locationForm.get('radiusMeters')?.value === r ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md border transition">
+              {{ r }}m
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end">
+          <button type="submit" [disabled]="locationForm.invalid || isSavingLocation"
+            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white rounded-lg text-sm font-semibold shadow-sm transition">
+            {{ isSavingLocation ? 'Saving...' : 'Save Shop Location' }}
           </button>
         </div>
 
       </form>
     </div>
   </div>
+
+  <!-- MANUAL ATTENDANCE MODAL (OWNER ONLY) -->
+  <div *ngIf="showManualModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 text-lg">Manual Attendance Entry</h3>
+        <button (click)="closeManualModal()"
+          class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+
+      <form [formGroup]="manualForm" (ngSubmit)="submitManualMark()" class="p-6 space-y-4">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Employee</label>
+          <select formControlName="userId"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="" disabled>-- Select Employee --</option>
+            <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }} (&#64;{{ u.username }})</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Date</label>
+          <input type="date" formControlName="date"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Attendance Status</label>
+          <select formControlName="status"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="ON_TIME">ON_TIME (Present)</option>
+            <option value="LATE">LATE</option>
+            <option value="HALF_DAY">HALF_DAY</option>
+            <option value="ABSENT">ABSENT</option>
+            <option value="ON_LEAVE">ON_LEAVE</option>
+            <option value="HOLIDAY">HOLIDAY (Paid Shop Closure)</option>
+          </select>
+        </div>
+
+        <div
+          *ngIf="manualForm.get('status')?.value !== 'ABSENT' && manualForm.get('status')?.value !== 'ON_LEAVE' && manualForm.get('status')?.value !== 'HOLIDAY'"
+          class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Check In Time</label>
+            <input type="time" formControlName="checkInTime"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Check Out Time</label>
+            <input type="time" formControlName="checkOutTime"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" (click)="closeManualModal()"
+            class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="manualForm.invalid || isSavingManual"
+            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50">
+            {{ isSavingManual ? 'Saving...' : 'Save Attendance' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+
+  <!-- SHOP HOLIDAY / CLOSED DAYS MODAL (OWNER ONLY) -->
+  <div *ngIf="showHolidayModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-800 text-lg">Mark Paid Shop Holiday</h3>
+          <p class="text-xs text-slate-500">Applies to all active Permanent employees (No-Pay won't be deducted).</p>
+        </div>
+        <button (click)="closeHolidayModal()"
+          class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+
+      <form [formGroup]="holidayForm" (ngSubmit)="submitShopHoliday()" class="p-6 space-y-4">
+        <div class="p-3 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs">
+          Use this when the shop is closed for extra public holidays or special closures (e.g., 1–2 days). Daily Wage
+          workers and existing check-ins will not be affected.
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Date *</label>
+            <input type="date" formControlName="startDate"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Date *</label>
+            <input type="date" formControlName="endDate"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" (click)="closeHolidayModal()"
+            class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="holidayForm.invalid || isSavingHoliday"
+            class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-semibold shadow-sm transition disabled:opacity-50">
+            {{ isSavingHoliday ? 'Marking...' : 'Mark Shop Holiday' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 
 </div>

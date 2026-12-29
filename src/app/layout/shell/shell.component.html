@@ -68,7 +68,7 @@
     <div class="p-4 border-t border-gray-200 shrink-0 bg-white">
       <div class="flex items-center justify-between px-2 py-2 hover:bg-gray-50 rounded-lg transition-colors">
         <div class="flex items-center gap-3">
-          <!-- Dynamic User Initials (උදා: 'KP' හෝ 'AD') -->
+          <!-- Dynamic User Initials (e.g., 'KP' or 'AD') -->
           <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
             {{ initials }}
           </div>
@@ -77,7 +77,7 @@
             <p class="text-sm font-semibold text-gray-800 truncate" [title]="displayName">
               {{ displayName }}
             </p>
-            <!-- Dynamic Role (Owner හෝ Employee) -->
+            <!-- Dynamic Role (Owner or Employee) -->
             <p class="text-xs text-gray-500 font-medium">
               {{ roleLabel }}
             </p>

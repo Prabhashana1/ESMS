@@ -17,7 +17,7 @@ export class UsersComponent implements OnInit {
   isSaving: boolean = false;
   successMessage: string = '';
 
-  // Backend Designation Enum එකට ගැළපෙන Options
+  // Options matching the backend Designation enum
   readonly designations = [
     { value: 'OWNER', label: 'Owner' },
     { value: 'ADMIN_STAFF', label: 'Admin Staff' },
@@ -105,7 +105,7 @@ export class UsersComponent implements OnInit {
     return this.users.filter(u => !u.isActive).length;
   }
 
-  // Table එකේ 'SALES_ASSISTANT' වෙනුවට 'Sales Assistant' ලෙස පෙන්වීමට
+  // Display 'Sales Assistant' instead of 'SALES_ASSISTANT' in the table
   getDesignationLabel(value: string): string {
     const found = this.designations.find(d => d.value === value);
     return found ? found.label : value;
